@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>20 игр со смыслом</title>
+<meta name="description" content="20 математических головоломок для 1–4 классов. Устанавливаются на телефон и компьютер, работают без интернета.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" id="tone" content="#0f4c5c">
+<meta name="apple-mobile-web-app-title" content="20 игр">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap" crossorigin>
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);color-scheme:light;background:#0f4c5c;color:#fff;font:700 17px/1.35 Nunito,"Trebuchet MS",sans-serif}
+[hidden]{display:none!important}
+#hub{max-width:1240px;margin:auto;padding:28px 16px 48px}
+#hub h1{font-size:clamp(32px,6vw,52px);font-weight:900;line-height:1.05;margin:0 0 8px}
+#hub p{margin:0 0 22px;max-width:60ch}
+#inst{margin:0 0 16px}
+#get{background:#ffd23f}
+#flt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+#flt [aria-pressed=true]{background:#ffd23f}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:14px}
+#list button{display:flex;flex-direction:column;gap:6px;padding:10px 10px 12px;border:0;border-radius:22px;color:#17353b;font:inherit;font-weight:900;line-height:1.15;text-align:left;cursor:pointer}
+#list svg{width:100%;aspect-ratio:1;border-radius:14px;pointer-events:none}
+#list small{font-size:14px;font-weight:700}
+#game{height:100%;display:flex;flex-direction:column;color:#17353b;overflow:hidden;padding:10px 0 12px}
+#game header{padding:0 16px;text-align:center;max-width:640px;width:100%;margin:auto;flex:none}
+#top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#top h1{font-size:22px;font-weight:900;line-height:1.05;margin:0}
+#nums{display:flex;justify-content:center;gap:2px;margin-top:4px}
+#nums button{width:44px;height:44px;border:5px solid transparent;border-radius:50%;background:#ffffff80;background-clip:padding-box;color:#17353b;font:inherit;padding:0;cursor:pointer}
+#nums .ok{background-color:#2f7d3b;color:#fff}
+#nums [aria-current]{border-width:2px;border-color:#17353b;font-weight:900}
+#nums button:focus-visible{outline:3px solid #17353b}
+#goal{margin:4px 0 0;font-size:18px;line-height:1.25;min-height:46px}
+#say{margin:2px 0 0;min-height:26px;font-weight:900;font-size:19px}
+.btn{white-space:nowrap;font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#fff;color:#17353b;cursor:pointer}
+#next{background:#17353b;color:#fff;font-size:20px;font-weight:900;padding:0 30px}
+.btn:focus-visible,#list button:focus-visible{outline:4px solid #17353b;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+#stage{flex:1;min-height:0;width:100%;display:block}
+#top .btn{padding:0 11px;font-size:16px}
+#bar{display:flex;gap:8px;justify-content:center;padding:6px 12px 0;flex:none}
+text{font-family:Nunito,"Trebuchet MS",sans-serif;font-weight:900;text-anchor:middle}
+.a{cursor:pointer;outline:none}
+.a:focus-visible{filter:drop-shadow(0 0 0 #000);outline:3px dashed #17353b;outline-offset:3px;border-radius:8px}
+</style>
+</head>
+<body>
+<main id="hub">
+<h1>20 игр со смыслом</h1>
+<p>Здесь не выбирают ответ из трёх. Взвешивай, переливай, строй и дели. В каждой игре семь задач, последние три для самых упорных.</p>
+<div id="inst" hidden><button class="btn" id="get" hidden>Установить игру</button><span id="ios" hidden>Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».</span></div>
+<div id="flt" role="group" aria-label="Класс"></div>
+<div id="list"></div>
+</main>
+<main id="game" hidden>
+<header>
+<div id="top"><button class="btn" id="home">Все игры</button><h1 id="name"></h1><button class="btn" id="snd" aria-pressed="true">Звук</button></div>
+<div id="nums" role="group" aria-label="Задачи"></div>
+<p id="goal"></p>
+<p id="say" role="status"></p>
+</header>
+<svg id="stage" viewBox="0 0 400 400" role="group" aria-label="Поле игры"></svg>
+<div id="bar"><button class="btn" id="undo">Шаг назад</button><button class="btn" id="again">Заново</button><button class="btn" id="other">Другая</button><button class="btn" id="next" hidden>Дальше</button></div>
+</main>
+<script>
+// ---------- общие помощники ----------
+const $=i=>document.getElementById(i),rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const sum=a=>a.reduce((x,y)=>x+y,0),seq=(n,f=i=>i)=>Array.from({length:n},(_,i)=>f(i));
+const shuffle=a=>{a=[...a];for(let i=a.length;i>1;){const j=rnd(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const INK='#17353b';
+const R=(x,y,w,h,f,r=6,ex='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${ex}/>`;
+const C=(x,y,r,f,ex='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${ex}/>`;
+const E=(x,y,a,b,f,ex='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${ex}/>`;
+const P=(d,f,ex='')=>`<path d="${d}" fill="${f}" ${ex}/>`;
+const L=(d,c,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const T=(x,y,t,z=24,f=INK)=>`<text x="${x}" y="${y+z*.35}" font-size="${z}" fill="${f}">${t}</text>`;
+// at: предмет с ключом, при смене места он плавно переезжает
+const at=(k,x,y,h,ex='')=>`<g data-k="${k}" style="transform:translate(${x}px,${y}px) ${ex}">${h}</g>`;
+// act: то, на что можно нажать
+const act=(a,l,h)=>`<g class="a" data-a="${a}" role="button" tabindex="0" aria-label="${l}">${h}</g>`;
+const key=(a,x,y,w,t,f='#fff',c=INK)=>act(a,t,R(x-w/2,y-23,w,46,f,23)+T(x,y,t,21,c));
+const ring='stroke="#17353b" stroke-width="4"';
+const DICE={0:[],1:[1],2:[2],3:[1,2],4:[2,2],5:[2,1,2],6:[3,3],7:[2,3,2],8:[3,2,3],9:[3,3,3],10:[3,4,3]};
+const dots=(n,x,y,g,r,f)=>{const w=DICE[n];return w?w.map((m,j)=>seq(m,i=>C(x+(i-(m-1)/2)*g,y+(j-(w.length-1)/2)*g,r,f)).join('')).join(''):T(x,y,n,g*1.8,f)};
+const bear=(x,y,z,f='#8a5232')=>`<g transform="translate(${x} ${y}) scale(${z})">${C(-26,-26,13,f)+C(26,-26,13,f)+C(-26,-26,6,'#d9a06d')+C(26,-26,6,'#d9a06d')+C(0,0,36,f)+E(0,12,17,13,'#e9bf8d')+C(-13,-7,4.5,INK)+C(13,-7,4.5,INK)+E(0,6,6,4.5,INK)+L('M-6 15Q0 21 6 15',INK,2.5)}</g>`;
+const ground=(c,y=330)=>R(-1500,y,3400,900,c,0);
+// кратчайшее число ходов, -1 если решения нет
+function far(s,next,win,cap=20000){
+  let row=[s],d=0;const seen=new Set([JSON.stringify(s)]);
+  while(row.length&&seen.size<cap){
+    if(row.some(win))return d;
+    const n=[];for(const x of row)for(const y of next(x)){const k=JSON.stringify(y);if(!seen.has(k)){seen.add(k);n.push(y)}}
+    row=n;d++;
+  }
+  return -1;
+}
+const cut=(t,p)=>{for(;;){const a=seq(p,()=>1+rnd(t));if(sum(a)===t)return a}};
+
+// ---------- игры ----------
+// c цвет, gen(r) задача номер r (0..3), draw(s) картинка, tap(s,a) меняет s и может вернуть реплику, win(s) решено
+const G=[];
+
+{ // 1 весы
+const side=(s,d)=>sum(s.w.map((w,i)=>s.p[i]===d?w:0));
+const all=n=>n?all(n-1).flatMap(a=>[-1,0,1].map(x=>[...a,x])):[[]];
+G.push({id:'scales',n:'Весы и тыква',c:'#ffc15e',k:[2,3],
+goal:()=>'Сколько весит тыква? Нажимай на гирю: на правую чашу, на левую, обратно на полку.',
+gen(r){
+  const w=[pick([[1,2,5],[1,3,4],[2,3,4]]),pick([[1,4],[2,5],[1,6]]),[1,3,9],pick([[10,25,40],[15,20,50],[10,35,50]]),pick([[2,7,11,24],[3,8,14,30]]),[1,3,9,27],[1,3,9,27,81]][r];
+  const v=a=>sum(a.map((d,i)=>d*w[i])),right=new Set(all(w.length).filter(a=>a.every(d=>d>=0)).map(v));
+  const use=x=>Math.min(...all(w.length).filter(a=>v(a)===x).map(a=>a.filter(Boolean).length));
+  return{x:pick([...new Set(all(w.length).map(v))].filter(x=>x>0&&(r<4||use(x)>=[3,3,4][r-4])&&(r?!right.has(x):right.has(x)&&!w.includes(x)))),w,p:w.map(()=>0)};
+},
+draw(s){
+  const df=side(s,1)-side(s,-1)-s.x,a=Math.sign(df)*Math.min(13,Math.max(2,Math.abs(df)*(s.w.at(-1)>20?.6:3))),q=a*Math.PI/180,dx=125*Math.cos(q),dy=125*Math.sin(q);
+  const pan=L('M0 0L-58 92M0 0L58 92','#7a4a24',3)+P('M-70 92H70Q60 116 0 116Q-60 116-70 92Z','#c9782b');
+  const X={'-1':200-dx,1:200+dx},Y={'-1':95-dy,1:95+dy},cnt={'-1':0,1:0},n=s.w.length;
+  const kg=(w)=>P(`M-17 0L-13 ${-26-Math.min(w,12)}H13L17 0Z`,'#3d5a80')+C(0,-31-Math.min(w,12),6,'none','stroke="#3d5a80" stroke-width="4"')+T(0,-13-Math.min(w,12)/3,w,18,'#fff');
+  return ground('#e58f2f')+R(192,90,16,250,'#7a4a24')+R(140,325,120,16,'#7a4a24')+
+  at('beam',200,95,R(-130,-6,260,12,'#7a4a24')+C(0,0,11,'#fff0c2'),`rotate(${a}deg)`)+
+  at('l',X[-1],Y[-1],pan+`<g transform="translate(-32 74)">${E(0,0,26,20,'#f26a1b')+E(0,0,12,20,'#ff8a3d')+R(-3,-29,6,12,'#4a7a2c',2)+(this.win(s)?T(0,1,s.x,20,'#fff'):T(0,1,'?',20,'#fff'))}</g>`)+at('r',X[1],Y[1],pan)+
+  s.w.map((w,i)=>{const d=s.p[i];let x=200+(i-(n-1)/2)*70,y=385;
+    if(d){const c=cnt[d]++;x=X[d]+(d<0?4:n>3?-46:-34)+c*(n>3?27:32);y=Y[d]+92}
+    return act(i,'Гиря '+w,at('w'+i,x,y,kg(w)))}).join('');
+},
+tap(s,a){s.p[a]={0:1,1:-1,'-1':0}[s.p[a]];const d=side(s,1)-side(s,-1)-s.x;return d?d>0?'Правая чаша тяжелее':'Левая чаша тяжелее':''},
+win:s=>side(s,1)===side(s,-1)+s.x,
+yes:s=>`Тыква весит ${s.x}!`});
+}
+
+{ // 2 лягушка
+const steps=s=>[s.p+s.a,s.p-s.b].filter(p=>p>=0&&p<=s.n&&!s.x.includes(p)).map(p=>({...s,p}));
+G.push({id:'frog',n:'Лягушка и муха',c:'#7fd1e8',k:[1,2],
+goal:s=>`Лягушка умеет прыгать только вперёд на ${s.a} и назад на ${s.b}. Доберись до мухи.${s.x.length?' К крокодилам нельзя!':''}`,
+gen(r){
+  const [n,a,b,lo,hi]=[[8,3,2,2,3],[10,4,3,4,6],[11,5,3,4,7],[13,5,4,6,9],[15,5,3,6,9],[15,7,4,8,12],[15,7,5,10,16]][r],z=[0,0,0,0,2,2,3][r];
+  for(;;){const s={n,a,b,p:0,g:0,x:shuffle(seq(n-1,i=>i+1)).slice(0,z)};
+  const o=seq(n,g=>({...s,g:g+1})).filter(q=>{const d=far(q,steps,x=>x.p===q.g);return d>=lo&&d<=hi});if(o.length)return pick(o)}
+},
+draw(s){
+  const pos=i=>{const y=Math.floor(i/4),x=i%4;return[62+(y%2?3-x:x)*92,48+y*74]};
+  const [fx,fy]=pos(s.p),[gx,gy]=pos(s.g);
+  return L('M'+seq(s.n+1,i=>pos(i).join(' ')).join('L'),'#5bb9d4',10)+
+  seq(s.n+1,i=>{const [x,y]=pos(i);return P(`M${x} ${y}L${x+36} ${y-8}A37 26 0 1 0 ${x+34} ${y+10}Z`,i===s.g?'#ffd23f':'#3f9d57')+(s.x.includes(i)?E(x+2,y-2,30,12,'#6b7a2a')+C(x-6,y-14,6,'#6b7a2a')+C(x+8,y-14,6,'#6b7a2a')+C(x-6,y-15,2.6,'#fff')+C(x+8,y-15,2.6,'#fff')+P(`M${x-20} ${y}l5 7l5-7l5 7l5-7l5 7l5-7l5 7l5-7Z`,'#fff'):'')+T(x-20,y+13,i,15,i===s.g?INK:'#fff')}).join('')+
+  (s.p===s.g?'':at('fly',gx+4,gy-8,E(-6,-7,8,5,'#fff')+E(6,-7,8,5,'#fff')+E(0,0,8,6,INK)))+
+  at('frog',fx+4,fy-10,E(0,6,23,15,'#1f7a3d')+C(-11,-8,8,'#1f7a3d')+C(11,-8,8,'#1f7a3d')+C(-11,-9,4.5,'#fff')+C(11,-9,4.5,'#fff')+C(-10,-9,2.5,INK)+C(12,-9,2.5,INK)+L('M-10 8Q0 15 10 8','#fff',2.5))+
+  key('b',110,370,150,'Назад на '+s.b)+key('f',290,370,160,'Вперёд на '+s.a);
+},
+tap(s,a){const p=a==='f'?s.p+s.a:s.p-s.b;if(p<0||p>s.n)return'Там уже берег, кувшинок нет';if(s.x.includes(p))return'Нельзя, там крокодил!';s.p=p},
+win:s=>s.p===s.g,yes:()=>'Ам! Муха поймана'});
+}
+
+{ // 3 кувшины
+G.push({id:'water',n:'Кувшины',c:'#a7d8ff',k:[3,4],
+goal:s=>`Кувшины на ${s.c[0]} и на ${s.c[1]}. Отмерь ровно ${s.g} в любом. Нажми, откуда лить, потом куда.`,
+gen(r){
+  if(r>3){const [lo,hi]=[[7,8],[9,10],[11,14]][r-4];
+    for(;;){const [a,b]=pick([[5,8],[5,9],[7,9],[4,9],[7,10],[8,11],[7,11],[5,11],[9,11]]),g=1+rnd(b-1),q={c:[a,b],v:[0,0],g,q:''};
+      const d=far(q,x=>[['f',0],['f',1],[0,1],[1,0],[0,'d'],[1,'d']].map(([i,j])=>{const y=JSON.parse(JSON.stringify(x));this.tap(y,''+i);if(y.q)this.tap(y,''+j);y.q='';return y}),x=>x.v.includes(g));
+      if(d>=lo&&d<=hi)return q}}
+  const [a,b,g]=pick([[[2,5,3],[3,7,4],[2,7,5]],[[3,5,1],[2,5,1],[3,7,1]],[[3,5,4],[4,5,3],[3,7,5]],[[4,7,5],[5,7,4],[5,8,6]]][r]);return{c:[a,b],v:[0,0],g,q:''}},
+draw(s){
+  const on=a=>s.q===a?ring:'';
+  return ground('#6fb1e0',318)+
+  act('f','Кран',R(12,60,70,120,'#fff',14,on('f'))+R(24,84,42,16,'#8394a0')+R(50,84,16,34,'#8394a0')+R(32,70,8,16,'#8394a0',3)+R(22,66,28,8,'#d92f42',4)+P('M58 126Q46 144 58 150Q70 144 58 126Z','#2a86d1')+T(47,166,'Кран',15))+
+  s.c.map((c,i)=>{const x=i?210:112,h=c*26,y=312-h;
+    return act(i,`Кувшин на ${c}, налито ${s.v[i]}`,R(x-4,y-14,78,h+18,'#fff',12,on(''+i))+(s.v[i]?R(x+3,312-s.v[i]*26,64,s.v[i]*26-2,'#2a86d1',5):'')+seq(c-1,j=>R(x+3,312-(j+1)*26-1,22,3,INK,1)).join(''))+T(x+35,346,s.v[i]+' из '+c,20)}).join('')+
+  act('d','Раковина',R(306,190,82,90,'#fff',14,on('d'))+P('M318 214H376Q374 244 347 244Q320 244 318 214Z','#8394a0')+R(342,240,10,14,'#8394a0',2)+T(347,266,'Слить',15));
+},
+tap(s,a){
+  if(!s.q){if(a==='d')return'Сначала выбери кувшин';if(a!=='f'&&!s.v[a])return'Этот кувшин пустой, начни с крана';s.q=a;return'А теперь куда?'}
+  const q=s.q;s.q='';
+  if(q===a)return;
+  if(a==='f'){s.q='f';return'А теперь куда?'}
+  if(q==='f'){if(a!=='d')s.v[a]=s.c[a];return}
+  if(a==='d'){s.v[q]=0;return}
+  const m=Math.min(s.v[q],s.c[a]-s.v[a]);s.v[q]-=m;s.v[a]+=m;if(!m)return'Тут уже полно';
+},
+win:s=>s.v.includes(s.g),yes:s=>`Ровно ${s.g}, ни каплей больше`});
+}
+
+{ // 4 забор
+const near=(m,a)=>[a%m?a-1:-1,a%m<m-1?a+1:-1,a-m,a+m].filter(b=>b>=0&&b<m*m);
+const per=s=>sum(s.v.map((v,i)=>v?4-near(s.m,i).filter(j=>s.v[j]).length:0));
+const one=s=>{const a=s.v.map((v,i)=>v?i:-1).filter(i=>i>=0),q=[a[0]];for(const i of q)for(const j of near(s.m,i))if(s.v[j]&&!q.includes(j))q.push(j);return a.length>0&&q.length===a.length};
+G.push({id:'fence',n:'Участок и забор',c:'#a5dd7a',k:[3,4],
+goal:s=>`Нужен участок площадью ${s.a} клеток, а забор вокруг него длиной ровно ${s.p}. Участок цельный${s.x.length?', без камней':''}${s.t.length?', деревья внутри':''}.`,
+gen(r){
+  const m=[4,5,5,6,6,7,7][r],a=[5+rnd(2),7+rnd(2),9+rnd(3),12+rnd(4),13+rnd(4),17+rnd(4),20+rnd(5)][r],s={m,a,v:seq(m*m,()=>0),x:[],t:[]};
+  const all=shuffle(seq(m*m)),nx=[0,0,0,0,7,9,10][r];
+  for(;;){s.x=shuffle(all).slice(0,nx);s.v.fill(0);s.v[pick(all.filter(i=>!s.x.includes(i)))]=1;
+    while(sum(s.v)<a){const o=s.v.map((v,i)=>i).filter(i=>!s.v[i]&&!s.x.includes(i)&&near(m,i).some(j=>s.v[j]));if(!o.length)break;s.v[pick(o)]=1}
+    if(sum(s.v)===a)break}
+  s.t=shuffle(all.filter(i=>s.v[i])).slice(0,[0,0,0,0,0,2,4][r]);
+  s.p=per(s);s.v.fill(0);return s;
+},
+draw(s){
+  const z=372/s.m,X=i=>14+(i%s.m)*z,Y=i=>14+Math.floor(i/s.m)*z;let f='';
+  s.v.forEach((v,i)=>{if(!v)return;const x=X(i),y=Y(i),n=near(s.m,i).filter(j=>s.v[j]);
+    if(!n.includes(i-1)||!(i%s.m))f+=`M${x} ${y}v${z}`;if(!n.includes(i+1)||i%s.m===s.m-1)f+=`M${x+z} ${y}v${z}`;if(!n.includes(i-s.m))f+=`M${x} ${y}h${z}`;if(!n.includes(i+s.m))f+=`M${x} ${y+z}h${z}`});
+  return s.v.map((v,i)=>act(i,'Клетка '+(i+1)+(v?', занята':''),R(X(i)+2,Y(i)+2,z-4,z-4,s.x.includes(i)?'#8fc46a':v?'#4f9f3d':'#d3f0b5',8)+(s.x.includes(i)?P(`M${X(i)+z*.2} ${Y(i)+z*.75}q0-${z*.45} ${z*.32}-${z*.5}q${z*.3} ${z*.05} ${z*.3} ${z*.5}Z`,'#8b949c'):s.t.includes(i)?R(X(i)+z*.45,Y(i)+z*.6,z*.1,z*.25,'#7a4a24',2)+C(X(i)+z/2,Y(i)+z*.42,z*.25,'#1f6b34'):v?L(`M${X(i)+z*.35} ${Y(i)+z*.62}q-4-10-8-14m8 14v-20m0 20q4-10 8-14`,'#a5dd7a',3):''))).join('')+(f?L(f,'#7a4a24',7)+L(f,'#e0b27a',2.5):'').replaceAll('/>',' pointer-events="none"/>');
+},
+tap(s,a){if(s.x.includes(+a))return'Тут камень, участок не поставить';s.v[a]^=1;return`Клеток ${sum(s.v)}, забор ${per(s)}`+(sum(s.v)&&!one(s)?', но участок разорван':'')},
+win:s=>sum(s.v)===s.a&&per(s)===s.p&&one(s)&&s.t.every(i=>s.v[i]),yes:s=>`Площадь ${s.a}, периметр ${s.p}!`});
+}
+
+{ // 5 мышка
+const near=(m,a,b)=>Math.abs(a%m-b%m)+Math.abs(Math.floor(a/m)-Math.floor(b/m))===1;
+const add=(t,x)=>x==='×2'?t*2:t+x,got=s=>s.p.reduce((t,i)=>add(t,s.v[i]),0);
+G.push({id:'mouse',n:'Мышка и сыр',c:'#c3b1f5',k:[1,3],
+goal:s=>`Дойди до норки и собери сыра ровно на ${s.g}. Дважды по клетке ходить нельзя.${s.v.includes('×2')?' Клетка ×2 удваивает всё собранное.':''}`,
+gen(r){for(;;){
+  const m=[3,3,4,4,5,5,5][r],v=seq(m*m,i=>i&&i<m*m-1?r>3?2+rnd(8):1+rnd(r%2?5:4):0).map(x=>r===3?x*5:x),c={};
+  const nb=seq(m*m,i=>seq(m*m).filter(j=>near(m,i,j)));
+  shuffle(seq(m*m-4,i=>i+2)).slice(0,r>4?r-4:0).forEach(i=>v[i]='×2');
+  (function go(i,seen,t){t=add(t,v[i]);if(i===m*m-1){c[t]=(c[t]||0)+1;return}
+    for(const j of nb[i])if(!(seen>>j&1))go(j,seen|1<<j,t)})(0,1,0);
+  const few=Math.min(...Object.values(c));
+  const o=Object.keys(c).filter(k=>r<4?c[k]<=few+1&&(r<3||k<=100):c[k]>2&&c[k]<=[60,30,15][r-4]&&k<=200);
+  if(o.length)return{m,v,d:r>2,g:+pick(o),p:[0]}}
+},
+draw(s){
+  const z=360/s.m,xy=i=>[20+(i%s.m+.5)*z,20+(Math.floor(i/s.m)+.5)*z],e=s.p.at(-1),[x,y]=xy(e);
+  return s.v.map((v,i)=>{const [a,b]=xy(i),on=s.p.includes(i);return act(i,i===s.v.length-1?'Норка':`Клетка, сыра ${v}`,R(a-z/2+4,b-z/2+4,z-8,z-8,on?'#8f74dd':'#fff',14)+
+    (i===s.v.length-1?P(`M${a-26} ${b+28}V${b}A26 28 0 0 1 ${a+26} ${b}V${b+28}Z`,'#3a2a5c'):on?'':s.d?T(a,b,v,z*.4,v==='×2'?'#d92f42':'#c77f00'):dots(v,a,b,19,7.5,'#f2a81d')))}).join('')+
+  L('M'+s.p.map(i=>xy(i).join(' ')).join('L'),'#5b3fb0',6)+
+  at('m',x,y,L('M-18 10Q-36 14-30-6','#d98f9d',4)+E(0,6,23,15,'#7d8590')+C(8,-9,9,'#7d8590')+C(8,-9,5,'#f2b8c2')+C(15,3,3,INK)+C(24,8,3.5,'#e2788b'));
+},
+tap(s,a){
+  a=+a;const k=s.p.indexOf(a);
+  if(k>=0)s.p=s.p.slice(0,k+1);
+  else if(s.p.at(-1)===s.v.length-1)return'Ты в норке. Нажми клетку пути, чтобы вернуться';
+  else if(!near(s.m,a,s.p.at(-1)))return'Мышка ходит только на соседнюю клетку';
+  else s.p.push(a);
+  const t=got(s);
+  return a===s.v.length-1&&t!==s.g?`Собрано ${t}, а нужно ${s.g}. Вернись по следу`:`Собрано ${t}`;
+},
+win:s=>s.p.at(-1)===s.v.length-1&&got(s)===s.g,yes:s=>`Ровно ${s.g}, мышка дома`});
+}
+
+{ // 6 сейф
+const ds=n=>[...(n+'')].map(Number);
+const ok=([t,a,b],n)=>({d:()=>n%a===0,r:()=>n%a===b,s:()=>sum(ds(n))===a,g:()=>n>a,l:()=>n<a,t:()=>ds(n).at(-2)-ds(n).at(-1)===a,x:()=>ds(n).at(-2)*ds(n).at(-1)===a,u:()=>new Set(ds(n)).size===ds(n).length,y:()=>ds(n).every((d,i,q)=>!i||d>q[i-1]),f:()=>ds(n)[0]===a*ds(n).at(-1)})[t]();
+const say=([t,a,b])=>({d:`Делится на ${a}`,r:`При делении на ${a} остаток ${b}`,s:`Сумма цифр ${a}`,g:`Больше, чем ${a}`,l:`Меньше, чем ${a}`,t:a>0?`Десятков больше, чем единиц, на ${a}`:`Единиц больше, чем десятков, на ${-a}`,x:`Десятки умножить на единицы: ${a}`,u:'Все цифры разные',y:'Каждая цифра больше предыдущей',f:a>1?`Первая цифра в ${a} раза больше последней`:'Первая и последняя цифры равны'})[t];
+G.push({id:'safe',n:'Сейф с секретом',c:'#b9c6d6',k:[3,4],
+goal:()=>'Найди число по подсказкам, набери его и нажми «Открыть».',
+gen(r){
+  const lo=[10,10,10,100,100,1000,1000][r],hi=lo*10-1,z10=r>3?100:10,T=[['s','t','g','l'],['d','s','g','l'],['d','r','x','g','l'],['d','r','s','t','l','g'],['d','r','s','x','u'],['d','s','x','f','l','u'],['d','r','s','x','f','y']][r],D=[[],[3,4,5,6],[4,6,7,8],[7,8,9],[6,7,8,9],[7,8,9,11],[7,8,9,11]][r];
+  for(;;){
+    const n=lo+1+rnd(hi-lo),[x,y]=ds(n).slice(-2),c=[];let q=seq(hi-lo+1,i=>lo+i);
+    for(const t of shuffle(T)){
+      let a={s:()=>sum(ds(n)),t:()=>x-y,x:()=>x*y,g:()=>Math.floor((n-1)/z10)*z10,l:()=>(Math.floor(n/z10)+1)*z10,u:()=>1,y:()=>1,f:()=>ds(n)[0]/ds(n).at(-1),d:()=>pick(D),r:()=>pick([5,7,9])}[t](),b=t==='r'?n%a:0;
+      const w=[t,a,b];if(t==='f'&&![1,2,3,4].includes(a))continue;if((t==='t'||t==='x'||t==='r'&&!b)&&!(t==='r'?b:a)||!ok(w,n))continue;
+      const z=q.filter(m=>ok(w,m));if(z.length<q.length){q=z;c.push(w)}if(q.length===1)break;
+    }
+    if(q.length===1&&c.length>(r>3?2:1)&&c.length<5&&(!r||c.some(w=>'drx'.includes(w[0]))))return{c,v:ds(lo),e:0,bad:0};
+  }
+},
+draw(s){
+  const n=s.v.length;
+  return R(20,170,360,226,'#4b5d73',22)+R(32,182,336,202,'#64788f',16)+
+  s.c.map((w,i)=>{const y=22+i*37;return R(20,y-15,360,33,s.bad&&!ok(w,+s.v.join(''))?'#ffd0c9':'#fff',10)+T(200,y+1,say(w),say(w).length>35?16:17)}).join('')+
+  s.v.map((d,i)=>{const x=n>3?62+i*60:(n>2?72:92)+i*70;return act('+'+i,'Цифру больше',C(x,208,20,'#fff')+P(`M${x-9} 213L${x} 200L${x+9} 213Z`,INK))+R(x-(n>3?26:28),236,n>3?52:56,92,'#fff',12)+T(x,282,d,56)+act('-'+i,'Цифру меньше',C(x,356,20,'#fff')+P(`M${x-9} 351L${x} 364L${x+9} 351Z`,INK))}).join('')+
+  act('o','Открыть',C(n>3?322:310,272,n>3?40:45,'#ffd23f','stroke="#17353b" stroke-width="4"')+T(n>3?322:310,272,'Открыть',n>3?16:17));
+},
+tap(s,a){
+  if(a==='o'){s.e=+s.c.every(w=>ok(w,+s.v.join('')));s.bad=1;return s.e?'':'Красные подсказки не выполнены'}
+  const i=+a.slice(1);s.v[i]=(s.v[i]+(a[0]==='+'?1:9))%10;s.bad=0;
+},
+win:s=>!!s.e,yes:s=>`Щёлк! Код ${s.v.join('')}`});
+}
+
+{ // 7 божьи коровки
+const S6=[[0,3,1],[1,4,2],[2,5,0]],S9=[[0,3,4,1],[1,5,6,2],[2,7,8,0]],lines=s=>s.v.length>6?S9:S6;
+const C3=[[200,62],[66,326],[334,326]],mid=(a,b,k)=>[0,1].map(i=>C3[a][i]+(C3[b][i]-C3[a][i])*k);
+const XY6=[...C3,mid(0,1,.5),mid(1,2,.5),mid(2,0,.5)],XY9=[...C3,mid(0,1,1/3),mid(0,1,2/3),mid(1,2,1/3),mid(1,2,2/3),mid(2,0,1/3),mid(2,0,2/3)];
+const tot=(s,i)=>sum(lines(s)[i].map(j=>s.v[j]));
+G.push({id:'bugs',n:'Божьи коровки',c:'#b9e27c',k:[1,2],
+goal:s=>`На каждой стороне треугольника должно быть ${s.g} точек. Нажми двух коровок, чтобы поменять их местами.`,
+gen(r){const s={v:[],g:[9,12,10,11,20,pick([19,21]),pick([17,23])][r],q:-1};do s.v=shuffle(seq(r>3?9:6,i=>i+1));while(S6.filter((_,i)=>tot(s,i)===s.g).length>(r?0:1));return s},
+draw(s){
+  return L('M200 62L66 326H334Z','#5f9c34',14)+
+  [[96,176],[200,383],[304,176]].map(([x,y],i)=>{const t=tot(s,i),ok=t===s.g;return C(x+(i===0?-26:i===2?26:0),y-(i===1?3:0),19,ok?'#2f7d3b':'#fff')+T(x+(i===0?-26:i===2?26:0),y-(i===1?3:0),t,21,ok?'#fff':INK)}).join('')+
+  (s.v.length>6?XY9:XY6).map(([x,y],i)=>act(i,`Коровка, точек ${s.v[i]}`,at('b'+s.v[i],x,y,s.v.length>6?C(0,-25,11,INK)+C(0,0,33,'#e0342f',s.q===i?ring:'')+L('M0-31V31','#8f1512',3)+dots(s.v[i],0,1,15,5.6,INK):C(0,-28,13,INK)+C(0,0,36,'#e0342f',s.q===i?ring:'')+L('M0-34V34','#8f1512',3)+dots(s.v[i],0,1,20,6.5,INK)))).join('');
+},
+tap(s,a){a=+a;if(s.q<0){s.q=a;return'С кем поменять?'}[s.v[a],s.v[s.q]]=[s.v[s.q],s.v[a]];s.q=-1},
+win:s=>S6.every((_,i)=>tot(s,i)===s.g),yes:s=>`Везде по ${s.g}!`});
+}
+
+{ // 8 монеты
+const FC={1:'#c98a4b',2:'#c98a4b',5:'#c3ccd4',10:'#ffd23f',20:'#c98a4b',50:'#c3ccd4',100:'#ffd23f'},Z={1:22,2:25,5:28,10:31,20:28,50:30,100:32};
+const least=(p,M)=>far(p,x=>M.map(m=>x-m).filter(x=>x>=0),x=>x===0);
+const coin=m=>C(0,0,Z[m]||29,FC[m]||'#e8b04a','stroke="#7a5a2a" stroke-width="3"')+T(0,0,m,22);
+G.push({id:'coins',n:'Ровно столько монет',c:'#ffb3a7',k:[2,3],
+goal:s=>`Мяч стоит ${s.g}. Заплати без сдачи и положи ровно ${s.k} ${s.k<5?'монеты':'монет'}.${s.o?' Монеты тут необычные!':''}`,
+gen(r){const k=[2,3,4,5,6,5,6][r],o=r>4,M=r>5?pick([[7,12,19,31],[6,13,19,32]]):r>4?pick([[15,25,40,75],[12,18,30,45]]):r<2?[1,2,5,10]:r<3?[5,10,20,50]:[10,20,50,100];let g;do g=sum(seq(k,()=>pick(M)));while(r&&least(g,M)>=k);return{M,g,k,o,p:[]}},
+draw(s){
+  return ground('#e8796a',300)+C(200,78,58,'#2a86d1')+P('M148 52Q200 90 252 52Q264 78 252 104Q200 70 148 104Q136 78 148 52Z','#fff')+
+  `<g transform="translate(290 110) rotate(8)">${P('M-34 0L-18-20H36V20H-18Z','#fff')+C(-20,0,4,INK)+T(10,0,s.g,26)}</g>`+
+  seq(s.k,i=>{const x=200+(i-(s.k-1)/2)*Math.min(72,390/s.k),m=s.p[i];return C(x,220,s.k>5?31:34,'#fff')+(m?act('t'+i,'Забрать монету '+m,at('p'+i,x,220,coin(m))):'')}).join('')+
+  s.M.map((m,i)=>act('m'+m,'Монета '+m,`<g transform="translate(${74+i*84} 350)">${coin(m)}</g>`)).join('');
+},
+tap(s,a){
+  const n=+a.slice(1);
+  if(a[0]==='t')s.p.splice(n,1);else{if(s.p.length===s.k)return'Мест больше нет. Нажми монету, чтобы забрать';s.p.push(n)}
+  const t=sum(s.p);if(s.p.length===s.k&&t!==s.g)return`Вышло ${t}, а нужно ${s.g}`;
+},
+win:s=>s.p.length===s.k&&sum(s.p)===s.g,yes:()=>'Без сдачи! Мяч твой'});
+}
+
+{ // 9 яйца
+const CL=['#ff8126','#2a86d1','#d1489b','#3f9d57','#7b4fc9','#e0342f'];
+const ways=(o,n,k,e)=>{let c=0;const go=(i,n,k)=>{if(i===o.length){c+=+(!n&&!k);return}for(let q=e;q<=k&&q*o[i]<=n;q++)go(i+1,n-q*o[i],k-q)};go(0,n,k);return c};
+const big=(o,n)=>{for(const x of [...o].reverse())n%=x;return n};
+G.push({id:'eggs',n:'Коробки для яиц',c:'#ffe08a',k:[3,4],
+goal:s=>`Яиц ${s.g}. Разложи их по коробкам на ${s.o.join(', ').replace(/, (\d+)$/,' и на $1')}. Все коробки должны быть полными${s.k?`, и всего их ровно ${s.k}`:''}.${s.e?' Каждый вид коробок нужен!':''}`,
+gen(r){const o=pick([[[3,5],[4,5]],[[4,7],[6,8],[5,8]],[[6,10],[7,9],[8,11]],[[6,9,10],[5,8,12],[6,8,15]],[[7,9,12],[8,11,15]],[[6,9,11,14],[5,8,11,15]],[[7,11,13,16],[6,11,13,17]]][r]),hi=[24,48,80,100,100,100,100][r],e=+(r>4);
+  for(;;){const c=o.map(()=>1+rnd(6)),g=sum(c.map((n,i)=>n*o[i]));if(g<=hi&&g>hi*.5&&big(o,g)&&!o.some(x=>g%x===0)&&(r<4||ways(o,g,sum(c),e)<=(r>4?2:1)))return{o,g,e,k:r>2?sum(c):0,p:[]}}},
+draw(s){
+  let q=0;const own=s.p.flatMap((n,i)=>seq(n,()=>i)),X=i=>43+(i%10)*35,Y=i=>16+Math.floor(i/10)*29,egg=(i,f)=>E(X(i),Y(i),10,12.5,f,'stroke="#c9a24a" stroke-width="1.5"');
+  return ground('#f0bd45',306)+s.p.map((n,i)=>{const a=q;q+=n;return act('t'+i,'Убрать коробку на '+n,seq(n,j=>R(X(a+j)-17.5,Y(a+j)-14,35,28,CL[i%6],3)+egg(a+j,'#fff')).join(''))}).join('')+
+  seq(s.g-own.length,j=>egg(own.length+j,'#fff')).join('')+
+  s.o.map((n,i)=>key('a'+n,200+(i-(s.o.length-1)/2)*Math.min(126,392/s.o.length),346,s.o.length>3?90:116,'+ '+n+(s.o.length>3?'':n<5?' яйца':' яиц'))).join('')+T(200,386,'Коробок: '+s.p.length+(s.k?' из '+s.k:''),17);
+},
+tap(s,a){
+  const n=+a.slice(1);if(a[0]==='t'){s.p.splice(n,1);return}
+  const l=s.g-sum(s.p);if(n>l)return`Осталось только ${l}. Нажми коробку, чтобы убрать`;
+  if(s.k&&s.p.length===s.k)return'Коробок больше нет';s.p.push(n);
+  if(l===n&&s.e&&s.o.some(x=>!s.p.includes(x)))return'Использованы не все виды коробок';
+  return l===n&&s.k&&s.p.length!==s.k?`Коробок ${s.p.length}, а нужно ${s.k}`:l-n?`Осталось ${l-n}`:'';
+},
+win:s=>sum(s.p)===s.g&&(!s.k||s.p.length===s.k)&&(!s.e||s.o.every(x=>s.p.includes(x))),yes:s=>s.g+' = '+s.o.map(n=>[s.p.filter(x=>x===n).length,n]).filter(x=>x[0]).map(x=>x.join(' × ')).join(' + ')});
+}
+
+{ // 10 лесенка
+G.push({id:'stairs',n:'Башенки по порядку',c:'#9fe0c8',k:[1,2],
+goal:s=>s.w?'Тут спрятаны сразу два правила, через одну башенку. Дострой пустые места.':Math.max(...s.v)>13?'Угадай правило и дострой. Ошибся? Нажми на башенку, и она опустеет.':'Башенки меняются по секретному правилу. Угадай его и дострой пустые места.',
+gen(r){
+  let v,h;const a=1+rnd(3);
+  if(r===0){const d=1+rnd(2);v=seq(6,i=>a+i*d);h=pick([[3],[2],[4]])}
+  if(r===1){const d=pick([2,-2]);v=seq(6,i=>(d>0?a:11+rnd(2))+i*d);h=pick([[2,4],[1,3],[3,5]])}
+  if(r===2){const [p,m]=pick([[3,-1],[4,-2],[3,-2]]);v=[a];while(v.length<7)v.push(v.at(-1)+(v.length%2?p:m));h=pick([[4],[5],[4,6]])}
+  if(r===3){v=pick([[1,2,4,7,11],[1,2,3,5,8],[12,8,5,3,2],[2,3,5,8,12],[1,3,4,7,11]]);h=[3]}
+  if(r===4){const b=9+rnd(4),p=1+rnd(3),m=pick([-2,-1,2]);v=seq(8,i=>i%2?b+(i-1)/2*m:a+i/2*p);h=pick([[4,5],[5,6],[3,6]])}
+  if(r===5){v=pick([[1,4,9,16,25],[1,3,7,15,31],[2,3,5,8,13,21],[1,3,6,10,15,21],[32,16,8,4,2]]);h=[pick([v.length-2,v.length-1])]}
+  if(r===6){v=pick([[1,2,5,14,41],[1,2,6,15,31],[2,5,11,23,47],[1,1,2,4,7,13,24],[3,4,8,17,33],[1,2,4,5,10,11,22,23]]);h=[v.length-2]}
+  return{v,h,w:r===4,x:v.map((n,i)=>h.includes(i)?0:n)};
+},
+draw(s){
+  const w=384/s.v.length,b=Math.min(46,w-8),big=Math.max(...s.v)>13,u=big?268/Math.max(50,...s.v)*(Math.max(...s.v)<33?1.5:1):21,col=['#e0342f','#f2831d','#ffd23f','#3f9d57','#2a86d1','#7b4fc9','#d1489b','#5f7a8a'];
+  return ground('#55b795',306)+s.x.map((n,i)=>{const x=8+(i+.5)*w,q=s.h.includes(i);
+    return(q?R(x-b/2-3,24,b+6,282,'#ffffff88',8):'')+seq(n,j=>R(x-b/2,305-(j+1)*u,b,u-1,col[i],big?1:4)).join('')+(q&&!n?T(x,270,'?',30):'')+(q&&big&&n?act('0'+i,'Опустошить башенку',R(x-b/2-3,24,b+6,282,'transparent'))+T(x,42,n,20):'')+
+    (q&&big?act('5'+i,'Добавить 5 кубиков',C(x,330,21,'#fff')+T(x,330,'+5',21))+act('+'+i,'Добавить кубик',C(x,376,21,'#fff')+T(x,376,'+1',21)):q?act('+'+i,'Добавить кубик',C(x,330,20,'#fff')+T(x,330,'+',28))+act('-'+i,'Убрать кубик',C(x,376,20,'#fff')+T(x,376,'−',28)):T(x,326,n,20))}).join('');
+},
+tap(s,a){const i=+a.slice(1),n=a[0]==='0'?0:s.x[i]+({'+':1,5:5}[a[0]]||-1);if(n<0||n>(Math.max(...s.v)>13?50:14))return;s.x[i]=n},
+win:s=>s.v.every((n,i)=>n===s.x[i]),yes:s=>'Правило найдено: '+s.v.join(', ')});
+}
+
+{ // 11 знаки
+const O=['?','+','−','×','÷'];
+const calc=(n,q,b)=>{
+  n=[...n];q=[...q];const f=(i)=>{const x=n[i],y=n[i+1];n.splice(i,2,q[i]===1?x+y:q[i]===2?x-y:q[i]===3?x*y:x/y);q.splice(i,1)};
+  if(b>=0)f(b);for(let i;(i=q.findIndex(x=>x>2))>=0;)f(i);while(q.length)f(0);return n[0]};
+const all=(k,ops)=>k?all(k-1,ops).flatMap(a=>ops.map(o=>[...a,o])):[[]];
+const now=s=>s.q.includes(0)?null:calc(s.n,s.q,s.b);
+G.push({id:'signs',n:'Знаки потерялись',c:'#d9b8ff',k:[2,4],
+goal:s=>`Верни знаки, чтобы получилось ${s.g}. ${s.o>3?'Умножение и деление делают первыми.':s.o>2?'Помни: умножение делают первым.':'Нажимай на кружки.'}${s.w?' Без скобок не выйдет.':''}`,
+gen(r){
+  const k=[4,3,4,4,5,5,5][r],o=r>5?4:r?3:2,br=r===3||r>4,ops=seq(o,i=>i+1);
+  for(;;){const n=seq(k,()=>2+rnd(r?8:9)),q=seq(k-1,()=>pick(ops)),b=br?rnd(k-1):-1,g=calc(n,q,b);if(!Number.isInteger(g)||r>5&&!q.includes(4))continue;
+    if(g<1||g>100||r&&!q.includes(3)||new Set(q).size<2)continue;
+    const plain=all(k-1,ops).filter(x=>calc(n,x,-1)===g).length;
+    if(br?plain:plain>2)continue;return{n,q:q.map(()=>0),b:-1,g,o,w:br}}
+},
+draw(s){
+  const k=s.n.length,d=392/(2*k-1),X=i=>4+(i+.5)*d,v=now(s);
+  return R(110,18,180,96,'#7b4fc9',26)+T(200,66,s.g,62,'#fff')+T(200,142,'нужно получить',17)+
+  s.n.map((n,i)=>R(X(2*i)-d*.46,186,d*.92,64,'#fff',12)+T(X(2*i),218,n,34)).join('')+
+  s.q.map((q,i)=>act('q'+i,'Знак '+O[q],C(X(2*i+1),218,Math.min(25,d*.46),q?'#ffd23f':'#f3e8ff',q?'':'stroke="#7b4fc9" stroke-width="3" stroke-dasharray="5 5"')+T(X(2*i+1),218,O[q],30))).join('')+
+  (s.b>=0?L(`M${X(2*s.b)-d*.42} 172Q${X(2*s.b)-d*.72} 218 ${X(2*s.b)-d*.42} 264M${X(2*s.b+2)+d*.42} 172Q${X(2*s.b+2)+d*.72} 218 ${X(2*s.b+2)+d*.42} 264`,'#d92f42',6):'')+
+  (s.w?s.q.map((_,i)=>act('b'+i,'Скобки вокруг пары '+(i+1),R(X(2*i+1)-Math.min(46,d-3),282,Math.min(92,d*2-6),44,s.b===i?'#d92f42':'#fff',22)+T(X(2*i+1),304,'(   )',24,s.b===i?'#fff':INK))).join(''):'')+
+  T(200,362,v===null?'Поставь все знаки':Number.isInteger(v)?'Сейчас получается '+v:'Получается не целое число',22);
+},
+tap(s,a){const i=+a.slice(1);if(a[0]==='b')s.b=s.b===i?-1:i;else s.q[i]=s.q[i]%s.o+1;const v=now(s);if(v!==null&&v!==s.g)return v>s.g?'Получилось многовато':'Получилось маловато'},
+win:s=>now(s)===s.g,yes:s=>`Точно ${s.g}!`});
+}
+
+{ // 12 куры и кролики
+const hen=L('M-7 16V36M7 16V36','#f2831d',5)+E(0,2,27,20,'#fff')+P('M-22-2L-40-16L-34 8Z','#fff')+C(20,-18,12,'#fff')+P('M12-28Q14-40 20-31Q26-41 29-27Z','#e0342f')+P('M31-20L42-15L31-12Z','#f2831d')+C(23,-19,2.6,INK);
+const rab=L('M-20 12V36M-9 14V36M7 14V36M18 12V36','#6f7784',6)+E(0,4,29,18,'#9aa3af')+C(-30,2,8,'#fff')+E(16,-38,5.5,17,'#9aa3af')+E(28,-37,5.5,17,'#9aa3af')+C(22,-15,14,'#9aa3af')+C(27,-17,2.6,INK)+C(35,-12,3,'#e2788b');
+const spi=L('M-12-4Q-34-26-40 2M-12 0Q-32-10-36 18M-12 4Q-26 6-28 32M-8 8Q-16 18-15 36M12-4Q34-26 40 2M12 0Q32-10 36 18M12 4Q26 6 28 32M8 8Q16 18 15 36','#3a2a5c',4.5)+C(0,0,18,'#5b3fb0')+C(-6,-4,5,'#fff')+C(6,-4,5,'#fff')+C(-5,-3,2.5,INK)+C(7,-3,2.5,INK)+L('M-5 7Q0 11 5 7','#fff',2);
+const num=(s,k)=>s.v.filter(x=>x===k).length,clue=s=>s.q[0]==='d'?num(s,0)-num(s,2)===s.q[1]:num(s,1)===num(s,2)*s.q[1]&&num(s,2)>0;
+G.push({id:'farm',n:'Куры и кролики',c:'#f3d27a',k:[2,3],
+goal:s=>s.q?`${s.v.length} голов, ${s.g} ног: куры, кролики и пауки (8 ног). ${s.q[0]==='d'?s.q[1]?`Кур на ${Math.abs(s.q[1])} ${s.q[1]>0?'больше':'меньше'}, чем пауков.`:'Кур и пауков поровну.':`Кроликов в ${s.q[1]} раза больше, чем пауков.`}`:`Во дворе ${s.v.length} голов и ${s.g} ног. Сколько там кур и сколько кроликов? Нажимай, чтобы превращать.`,
+gen(r){
+  if(r>3){const n=[8,10,12][r-4];for(;;){const c=1+rnd(4),b=1+rnd(n-3),a=n-b-c,m=b/c;if(a<1||r>5&&![2,3,4].includes(m))continue;return{g:2*a+4*b+8*c,v:seq(n,()=>0),q:r>5?['m',m]:['d',a-c]}}}
+  const n=[5,6,8,9][r];return{g:2*n+2*(2+rnd(n-3)),v:seq(n,()=>0)}},
+draw(s){
+  const m=s.v.length>9?4:3,w=390/m,k=m>3?.8:1;
+  return ground('#7cba4c',0)+seq(3,i=>R(-1500,118+i*132,3400,8,'#5e9c33',0)).join('')+
+  s.v.map((v,i)=>act(i,['Курица, 2 ноги','Кролик, 4 ноги','Паук, 8 ног'][v],`<g transform="translate(${5+(i%m+.5)*w} ${(m>3?90:84)+Math.floor(i/m)*132}) scale(${k})">${R(-58,-60,116,104,'transparent')+[hen,rab,spi][v]}</g>`)).join('');
+},
+tap(s,a){s.v[a]=(s.v[a]+1)%(s.q?3:2)},
+win:s=>num(s,0)*2+num(s,1)*4+num(s,2)*8===s.g&&(!s.q||clue(s)),yes:s=>`Кроликов ${num(s,1)}, кур ${num(s,0)}${s.q?', пауков '+num(s,2):''}`});
+}
+
+{ // 13 шоколад
+const COL=['#f2831d','#d1489b','#3f9d57','#2a86d1','#7b4fc9','#e0342f','#1aa6a0','#c9a100','#5f7a8a','#a0522d','#6b8e23','#c2185b'];
+const cells=(m,[x,y,w,h])=>seq(w*h,i=>(y+Math.floor(i/w))*m+x+i%w);
+const split=(x,y,w,h,max)=>{
+  const o=[];for(let i=1;i<w;i++)if(i*h>1&&(w-i)*h>1)o.push([1,i]);for(let i=1;i<h;i++)if(i*w>1&&(h-i)*w>1)o.push([0,i]);
+  if(!o.length||(w*h<=max&&rnd(3)))return[[x,y,w,h]];
+  const [d,i]=pick(o);return d?[...split(x,y,i,h,max),...split(x+i,y,w-i,h,max)]:[...split(x,y,w,i,max),...split(x,y+i,w,h-i,max)];
+};
+G.push({id:'choco',n:'Плитка шоколада',c:'#e7b98f',k:[2,3],
+goal:()=>'Разломай плитку на прямоугольники. В каждом одна цифра, она говорит, сколько в нём долек. Нажми два угла.',
+gen(r){const m=[3,4,5,6,7,8,9][r],v=seq(m*m,()=>0);let q;do q=split(0,0,m,m,[4,4,6,8,10,12,14][r]);while(q.length<3);for(const b of q)v[pick(cells(m,b))]=b[2]*b[3];return{m,v,p:[],q:-1}},
+draw(s){
+  const z=372/s.m;
+  return s.v.map((n,i)=>{const x=14+(i%s.m)*z,y=14+Math.floor(i/s.m)*z,k=s.p.findIndex(b=>cells(s.m,b).includes(i)),f=k<0?'#6b3c22':COL[(s.p[k][1]*s.m+s.p[k][0])%12];
+    return act(i,`Долька${n?', цифра '+n:''}`,(k<0?'':R(x-1,y-1,z+2,z+2,f,0))+R(x+2,y+2,z-4,z-4,k<0?'#6b3c22':f,8,s.q===i?'stroke="#fff" stroke-width="5"':'')+R(x+9,y+9,z-18,z-18,k<0?'#7f4a2b':'#ffffff2e',6)+(n?C(x+z/2,y+z/2,z*.3,'#fff')+T(x+z/2,y+z/2,n,z*.36):''))}).join('')+
+  s.p.map(([x,y,w,h])=>R(14+x*z+1,14+y*z+1,w*z-2,h*z-2,'none',10,'stroke="#fff" stroke-width="4" pointer-events="none"')).join('');
+},
+tap(s,a){
+  a=+a;const m=s.m;
+  if(s.q<0){const k=s.p.findIndex(b=>cells(m,b).includes(a));if(k>=0){s.p.splice(k,1);return}s.q=a;return'Теперь противоположный угол'}
+  const X=[s.q%m,a%m],Y=[Math.floor(s.q/m),Math.floor(a/m)],b=[Math.min(...X),Math.min(...Y),Math.abs(X[0]-X[1])+1,Math.abs(Y[0]-Y[1])+1];
+  s.q=-1;const c=cells(m,b),n=c.map(i=>s.v[i]).filter(Boolean),t=c.length;
+  if(n.length!==1)return n.length?'В куске две цифры, а нужна одна':'В этом куске нет цифры';
+  if(n[0]!==t)return`Долек вышло ${t}, а цифра ${n[0]}`;
+  s.p=s.p.filter(p=>!cells(m,p).some(i=>c.includes(i)));s.p.push(b);
+},
+win:s=>sum(s.p.map(b=>b[2]*b[3]))===s.m*s.m,yes:()=>'Разломано точно!'});
+}
+
+{ // 14 машина чисел
+const f=(o,x)=>{const n=+o.slice(1),y=o[0]==='+'?x+n:o[0]==='−'?x-n:o[0]==='×'?x*n:x/n;return y>=0&&y<1000&&Number.isInteger(y)?y:null};
+G.push({id:'machine',n:'Машина чисел',c:'#8fd6d0',k:[2,4],
+goal:s=>`Преврати ${s.v[0]} в ${s.g} ровно за ${s.k} ${s.k<5?'хода':'ходов'}.`,
+gen(r){
+  for(;;){
+  const k=[3,4,4,5,5,6,7][r],o=pick([[['+5','×2'],['+3','×2']],[['×2','+3','−1'],['×3','−2','+4']],[['×3','−4','+10'],['×4','−6','+9']],[['×2','÷3','+7','−5'],['×5','÷2','−8','+6']],[['×3','÷2','−7','+9'],['×4','÷3','+8','−5']],[['×3','÷4','+11','−7'],['×6','÷5','−9','+4']],[['×3','÷2','−13'],['×7','÷4','+5']]][r]),x=2+rnd(r>1?10:5);
+  let row=[x];const seen=new Set(row);
+  for(let i=0;i<k;i++){row=[...new Set(row.flatMap(y=>o.map(q=>f(q,y))))].filter(y=>y!==null&&!seen.has(y));row.forEach(y=>seen.add(y))}
+  const z=row.filter(y=>y>0&&(r<2||y>30)&&y<=[60,100,300,500,999,999,999][r]);if(z.length)return{v:[x],g:pick(z),k,o,h:[]}}
+},
+draw(s){
+  const w=392/(s.k+1),n=s.o.length,v=s.v.at(-1);
+  return ground('#4fa8a1',300)+R(110,20,180,150,'#3d5a80',26)+R(128,38,144,74,'#dff5ff',14)+T(200,75,v,50)+C(150,140,11,'#ffd23f')+C(200,140,11,'#e0342f')+C(250,140,11,'#7fe08a')+L('M200 20V6',"#3d5a80",6)+C(200,4,8,'#e0342f')+R(-1500,232,3400,14,'#3d5a80',0)+
+  seq(s.k+1,i=>{const x=4+(i+.5)*w,has=i<s.v.length;return R(x-w/2+4,190,w-8,46,i===s.k?'#ffd23f':'#fff',8,i===s.v.length-1?ring:has?'':'opacity=".75"')+T(x,213,has?s.v[i]:i===s.k?s.g:'',20)+(s.h[i]?T(x+w/2,268,s.h[i],19):'')}).join('')+
+  s.o.map((o,i)=>key(o,200+(i-(n-1)/2)*(388/n),350,Math.min(120,388/n-8),o)).join('');
+},
+tap(s,a){
+  if(s.h.length===s.k)return'Ходы кончились. Нажми «Шаг назад»';
+  const y=f(a,s.v.at(-1));if(y===null)return a[0]==='÷'?'Нацело не делится':'Так нельзя';
+  s.v.push(y);s.h.push(a);if(s.h.length===s.k&&y!==s.g)return`Вышло ${y}, а нужно ${s.g}`;
+},
+win:s=>s.h.length===s.k&&s.v.at(-1)===s.g,yes:s=>`Есть ${s.g}!`});
+}
+
+{ // 15 последняя ягода
+G.push({id:'berries',n:'Последняя ягода',c:'#ffa6b8',k:[1,3],
+goal:s=>`По очереди с медведем берите от 1 до ${s.m} ягод. ${s.l?'Теперь наоборот: кто взял последнюю, тот проиграл!':'Кто возьмёт последнюю, тот победил!'}`,
+gen(r){const [a,b,m]=[[4,7,2],[8,11,2],[9,13,3],[14,19,3],[18,24,4],[13,20,3],[19,25,4]][r],l=+(r>4);return{n:pick(seq(b-a+1,i=>a+i).filter(n=>(n-l)%(m+1))),m,l,b:0,e:0}},
+draw(s){
+  return ground('#57a05a',300)+E(150,168,142,130,'#3f8f4a')+E(150,160,126,112,'#4fa85b')+
+  seq(s.n,i=>{const x=66+(i%5)*42,y=88+Math.floor(i/5)*48;return P(`M${x} ${y+17}Q${x-20} ${y} ${x-13} ${y-11}Q${x} ${y-17} ${x+13} ${y-11}Q${x+20} ${y} ${x} ${y+17}Z`,'#e0342f')+P(`M${x-9} ${y-12}L${x} ${y-4}L${x+9} ${y-12}L${x} ${y-18}Z`,'#a6dc5c')}).join('')+
+  bear(346,216,1.2)+(s.b?R(300,108,92,44,'#fff',14)+T(346,130,'взял '+s.b,17):'')+
+  (s.e?'':seq(s.m,i=>key(i+1,200+(i-(s.m-1)/2)*Math.min(124,394/s.m),356,s.m>3?92:112,(s.m>3?'':'Взять ')+(i+1))).join(''));
+},
+tap(s,a){
+  a=+a;if(s.e||a>s.n)return'Столько ягод нет';
+  s.n-=a;if(!s.n){s.b=0;s.e=s.l?2:1;return s.l?'Последняя досталась тебе. Нажми «Заново»':''}
+  s.b=Math.min(s.n,(s.n-s.l)%(s.m+1)||1+rnd(s.m));if(s.l&&s.b===s.n&&s.n>1)s.b=1;s.n-=s.b;
+  if(!s.n){s.e=s.l?1:2;return'Последнюю взял медведь. Нажми «Заново»'}
+  return`Осталось ${s.n}. Твой ход`;
+},
+win:s=>s.e===1,yes:s=>s.l?'Последняя у медведя, ты победил!':'Последняя ягода твоя!'});
+}
+
+{ // 16 волшебные башни
+const mv=(v,i,j)=>{if(i===j||v[i]<v[j])return null;const w=[...v];w[i]-=v[j];w[j]*=2;return w};
+const nx=v=>v.flatMap((_,i)=>v.map((_,j)=>mv(v,i,j))).filter(Boolean),eq=v=>v.every(x=>x===v[0]);
+G.push({id:'towers',n:'Волшебные башни',c:'#b8c4ff',k:[3,4],
+goal:()=>'Сделай башни одинаковыми. Волшебство: переложить можно ровно столько кубиков, сколько уже стоит там, куда кладёшь.',
+gen(r){
+  const [k,b,d]=[[2,4,1],[2,8,3],[3,4,2],[3,8,3],[3,8,4],[4,8,4],[3,16,5]][r];
+  for(;;){let v=seq(k,()=>b);
+    for(let n=0;n<d;n++){const j=rnd(k),i=rnd(k);if(i===j||v[j]%2){n--;if(!rnd(30))break;continue}v[j]/=2;v[i]+=v[j]}
+    if(!v.includes(0)&&far(v,nx,eq)===d)return{v,q:-1}}
+},
+draw(s){
+  const k=s.v.length,w=400/k,h=Math.min(22,290/Math.max(...s.v,12)),col=['#e0342f','#2a86d1','#f2831d','#3f9d57'];
+  return ground('#7f8fe0',330)+s.v.map((n,i)=>{const x=(i+.5)*w;return act(i,'Башня, кубиков '+n,R(x-w/2+8,10,w-16,378,s.q===i?'#ffffffaa':'#ffffff44',18)+seq(n,j=>R(x-28,330-(j+1)*h,56,h-1.5,col[i],3)).join('')+T(x,360,n,28))}).join('');
+},
+tap(s,a){
+  a=+a;if(s.q<0){s.q=a;return'На какую башню переложить?'}
+  const q=s.q;s.q=-1;if(q===a)return;const v=mv(s.v,q,a);
+  if(!v)return`Туда нужно ${s.v[a]}, а тут только ${s.v[q]}`;s.v=v;if(v.includes(0))return'Башня пропала. Нажми «Шаг назад»';
+},
+win:s=>eq(s.v),yes:()=>'Все башни равны!'});
+}
+
+{ // 17 конфеты
+const nb=(w,a,b)=>Math.abs(a%w-b%w)+Math.abs(Math.floor(a/w)-Math.floor(b/w))===1;
+G.push({id:'candy',n:'Конфеты в коробки',c:'#9be3f0',k:[2,3],
+goal:s=>`Соединяй соседние конфеты цепочкой, чтобы ${s.x?'при умножении вышло':'в сумме вышло'} ровно ${s.g}. Не должно остаться ни одной!`,
+gen(r){
+  const [w,h,g]=[[3,2,10],[4,4,10],[4,3,12],[4,4,24],[4,5,20],[4,5,36],[5,5,60]][r],x=r>1&&r!==4,lst=x?[2,3,4,5,6,8,9,10,12].filter(d=>g%d===0):0;
+  for(;;){const v=seq(w*h,()=>0);let ok=1;
+    while(ok&&v.includes(0)){const c=[v.indexOf(0)],n=2+rnd(2);
+      while(c.length<n){const o=v.map((x,i)=>i).filter(i=>!v[i]&&!c.includes(i)&&nb(w,i,c.at(-1)));if(!o.length)break;c.push(pick(o))}
+      if(c.length<2){ok=0;break}let z;if(x)do z=c.map(()=>pick(lst));while(z.reduce((a,b)=>a*b)!==g);else do z=cut(g,c.length);while(Math.max(...z)>12);z.forEach((n,i)=>v[c[i]]=n)}
+    if(ok&&v.every(n=>n<13))return{w,h,g,x,v,q:[]}}
+},
+draw(s){
+  const z=Math.min(384/s.w,380/s.h),x0=200-s.w*z/2,y0=200-s.h*z/2,xy=i=>[x0+(i%s.w+.5)*z,y0+(Math.floor(i/s.w)+.5)*z],col=['','#ff8fa3','#ffb86b','#ffe066','#9be15d','#5fd3bc','#7db8ff','#b79bff','#f59be0','#ff9d76'];
+  return R(x0,y0,s.w*z,s.h*z,'#3fb4c9',20)+s.v.map((v,i)=>{const [x,y]=xy(i);return v?act(i,'Конфета '+v,R(x-z/2+5,y-z/2+5,z-10,z-10,col[v>9?v-8:v],16,s.q.includes(i)?ring:'')+(s.x||s.g>10?T(x,y,v,z*.42):dots(v,x,y,z*.23,z*.075,INK))):C(x,y,5,'#2a95a8')}).join('')+
+  (s.q.length>1?L('M'+s.q.map(i=>xy(i).join(' ')).join('L'),'#17353b88',7).replace('/>',' pointer-events="none"/>'):'');
+},
+tap(s,a){
+  a=+a;const k=s.q.indexOf(a);if(k>=0){s.q=s.q.slice(0,k);return}
+  if(s.q.length&&!nb(s.w,a,s.q.at(-1))){s.q=[a];return'Начинаем новую цепочку'}
+  s.q.push(a);const t=s.q.map(i=>s.v[i]).reduce((a,b)=>s.x?a*b:a+b);
+  if(t>s.g){s.q=[];return`Вышло ${t}, это больше ${s.g}`}
+  if(t===s.g){s.q.forEach(i=>s.v[i]=0);s.q=[];return s.v.some(Boolean)?'Коробка готова!':''}
+  return`Пока ${t}`;
+},
+win:s=>!s.v.some(Boolean),yes:()=>'Все конфеты в коробках'});
+}
+
+{ // 18 трубы
+G.push({id:'pipes',n:'Хитрые краны',c:'#ffcf8a',k:[2,3],
+goal:s=>'Наполни трубы ровно до красной черты. Но каждый кран льёт сразу в несколько труб!'+(s.m.some(q=>q.includes(2))?' Где 2, туда вдвое больше.':''),
+gen(r){
+  const m=[['110','011'],['110','011','101'],['111','110','011'],['1110','0111','1001','0110'],['1110','0111','1011','1101'],['11000','01100','00110','00011','10001'],['21000','02100','00210','00021','10002']][r].map(x=>[...x].map(Number)),x=m.map(()=>1+rnd(r<2||r>4?3:2));
+  return{m,g:m[0].map((_,j)=>sum(m.map((q,i)=>q[j]*x[i]))),v:m[0].map(()=>0)};
+},
+draw(s){
+  const n=s.g.length,w=n>4?76:n>3?88:112,X=j=>200+(j-(n-1)/2)*w,col=['#2a86d1','#d1489b','#3f9d57','#7b4fc9','#e0342f'],k=s.m.length,b=Math.min(118,392/k-6);
+  return ground('#f0a94a',282)+s.g.map((g,j)=>{const x=X(j);return R(x-30,30,60,252,'#fff',12)+(s.v[j]?R(x-25,277-s.v[j]*24,50,s.v[j]*24,s.v[j]===g?'#3f9d57':'#2a86d1',6):'')+seq(9,i=>R(x-25,276-(i+1)*24,14,2,INK,0)).join('')+R(x-36,275-g*24,72,5,'#e0342f',2)}).join('')+
+  s.m.map((q,i)=>{const x=200+(i-(k-1)/2)*(392/k);return act(i,'Кран для труб '+q.map((v,j)=>v?j+1:0).filter(Boolean).join(' и '),R(x-b/2,304,b,84,'#fff',16)+R(x-14,316,28,8,col[i],4)+R(x-4,320,8,16,col[i],2)+q.map((v,j)=>{const g=Math.min(20,(b-6)/n),X=x+(j-(n-1)/2)*g;return R(X-g*.37,v>1?336:352,g*.74,v>1?44:28,v?col[i]:'#d5dde0',3)+(v>1?T(X,358,v,13,'#fff'):'')}).join(''))}).join('');
+},
+tap(s,a){const q=s.m[a];if(q.some((d,j)=>s.v[j]+d>s.g[j]))return'Перельётся! Этот кран сейчас нельзя';s.v=s.v.map((v,j)=>v+q[j])},
+win:s=>s.g.every((g,j)=>g===s.v[j]),yes:()=>'Все трубы ровно до черты'});
+}
+
+{ // 19 пицца, круг = 24 части
+const N={12:'1/2',8:'1/3',6:'1/4',4:'1/6',3:'1/8',2:'1/12'};
+const pt=(a,r)=>{const q=(a/24)*2*Math.PI-Math.PI/2;return[(Math.cos(q)*r).toFixed(1),(Math.sin(q)*r).toFixed(1)]};
+const slice=(a,n,r)=>{const p=`M0 0L${pt(a,r).join(' ')}A${r} ${r} 0 0 1 ${pt(a+n,r).join(' ')}Z`,i=`M0 0L${pt(a,r*.87).join(' ')}A${r*.87} ${r*.87} 0 0 1 ${pt(a+n,r*.87).join(' ')}Z`;
+  return P(p,'#d98a3a','stroke="#fff" stroke-width="3"')+P(i,'#ffcf4a')+[.25,.75].map((f,j)=>{const [x,y]=pt(a+n*f,r*(j?.66:.45));return C(x,y,Math.min(r*.09,n*2.4),'#d13a2a')}).join('')};
+G.push({id:'pizza',n:'Целая пицца',c:'#ffb27a',k:[3,4],
+goal:s=>`Собери целую пиццу ровно из ${s.k} кусков, без дырок.${s.f?' Один кусок уже лежит.':''}${s.m?' Одинаковых не больше двух.':''}`,
+gen(r){const [k,o]=[[3,[12,6]],[pick([4,5,6]),[12,6,3]],[pick([4,5]),[12,8,4]],[6,[12,8,6,4,3]],[7,[12,8,6,4,3]],[8,[8,6,4,3,2]],[pick([6,7]),[12,8,6,4,3,2]]][r],m=r>5?2:0;let p;do p=seq(k,()=>pick(o));while(sum(p)!==24||m&&o.some(x=>p.filter(y=>y===x).length>m)||new Set(p).size<Math.min(o.length,3)-(r?1:0));return{k,o,m,f:r>1?1:0,p:r>1?[p[0]]:[]}},
+draw(s){
+  let a=0;const n=s.o.length;
+  return ground('#e8864a',285)+`<g transform="translate(200 142)">${C(0,0,136,'#fff')+C(0,0,122,'#f6dcc4')+s.p.map((q,i)=>{const h=slice(a,q,120);const [x,y]=pt(a+q/2,78);a+=q;const t=C(x,y,17,'#fff')+T(+x,+y,N[q],14);return i<s.f?h+t:act('t'+i,'Убрать кусок '+N[q],h+t)}).join('')}</g>`+
+  T(48,30,s.p.length+' из '+s.k,20)+
+  s.o.map((q,i)=>{const g=Math.min(78,396/n),x=200+(i-(n-1)/2)*g;return act('a'+q,'Кусок '+N[q],R(x-g/2+3,296,g-6,98,'#fff',14)+`<g transform="translate(${x} ${q===12?330:350})">${slice(-q/2,q,q===12?27:q===8?33:46)}</g>`+T(x,379,N[q],20))}).join('');
+},
+tap(s,a){
+  const n=+a.slice(1);if(a[0]==='t'){s.p.splice(n,1);return}
+  if(s.p.length===s.k)return'Кусков уже хватает. Нажми кусок, чтобы убрать';
+  if(s.m&&s.p.filter(x=>x===n).length===s.m)return'Таких кусков уже два';
+  if(sum(s.p)+n>24)return'Такой кусок не влезает';
+  s.p.push(n);const t=sum(s.p);
+  if(t===24&&s.p.length<s.k)return'Пицца целая, но кусков мало';if(t<24&&s.p.length===s.k)return'Куски кончились, а дырка осталась';
+},
+win:s=>s.p.length===s.k&&sum(s.p)===24,yes:()=>'Целая пицца, приятного аппетита!'});
+}
+
+{ // 20 мосты
+const deg=(s,i)=>sum(s.e.map((e,k)=>e.includes(i)?s.b[k]:0));
+const cross=(s,k,l)=>{const [a,b]=s.e[k].map(i=>s.i[i]),[c,d]=s.e[l].map(i=>s.i[i]),h=a[1]===b[1];if(h===(c[1]===d[1]))return false;
+  const [p,q,u,v]=h?[a,b,c,d]:[c,d,a,b];return Math.min(p[0],q[0])<u[0]&&u[0]<Math.max(p[0],q[0])&&Math.min(u[1],v[1])<p[1]&&p[1]<Math.max(u[1],v[1])};
+const one=s=>{const q=new Set([0]);for(let n=-1;n!==q.size;){n=q.size;s.e.forEach(([a,b],k)=>{if(s.b[k]&&(q.has(a)||q.has(b))){q.add(a);q.add(b)}})}return q.size===s.i.length};
+G.push({id:'bridges',n:'Мосты',c:'#6fc7e6',k:[2,3],
+goal:()=>'Соедини все острова. Цифра говорит, сколько мостов от острова. Нажимай между островами: один мост, два, ни одного.',
+gen(r){
+  const [n,m]=[[4,3],[5,4],[7,4],[8,5],[10,6],[13,6],[16,7]][r];
+  for(let t=0;;t++){
+    const I=[[rnd(m),rnd(m)]],D=[0],busy=new Set([I[0]+'']);
+    for(let t=0;t<200&&I.length<n;t++){
+      const k=rnd(I.length),[x,y]=I[k],[dx,dy]=pick([[1,0],[-1,0],[0,1],[0,-1]]),l=1+rnd(m-1),w=seq(l,j=>[x+dx*(j+1),y+dy*(j+1)]);
+      if(w.some(([a,b])=>a<0||b<0||a>=m||b>=m||busy.has([a,b]+'')))continue;
+      const c=1+rnd(2);w.forEach(q=>busy.add(q+''));I.push(w.at(-1));D.push(c);D[k]+=c;
+    }
+    if(I.length<n)continue;
+    const e=[];I.forEach((p,i)=>{for(const d of[0,1]){let b=-1;I.forEach((q,j)=>{if(q[1-d]===p[1-d]&&q[d]>p[d]&&(b<0||q[d]<I[b][d]))b=j});if(b>=0)e.push([i,b])}});
+    return{m,i:I,d:D,e,b:e.map(()=>0)};
+  }
+},
+draw(s){
+  const xy=i=>s.i[i].map(v=>44+v*312/(s.m-1));
+  return s.e.map((e,k)=>{const [a,b]=xy(e[0]),[c,d]=xy(e[1]),h=b===d,n=s.b[k],ln=o=>L(h?`M${a} ${b+o}H${c}`:`M${a+o} ${b}V${d}`,'#8a5232',7);
+    return act(k,'Место для моста, мостов '+n,L(`M${a} ${b}L${c} ${d}`,'transparent',Math.min(34,312/(s.m-1)*.6))+(n?n>1?ln(-8)+ln(8):ln(0):`<path d="M${a} ${b}L${c} ${d}" stroke="#fff" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round" opacity=".8"/>`))}).join('')+
+  s.i.map((_,i)=>{const [x,y]=xy(i),g=deg(s,i),ok=g===s.d[i],z=Math.min(28,312/(s.m-1)*.37);return`<g pointer-events="none">${E(x,y+z*.17,z*1.17,z*1.04,'#e0bd6a')+C(x,y,z,ok?'#2f7d3b':g>s.d[i]?'#d92f42':'#8fd36a')+T(x,y,s.d[i],z*.95,ok||g>s.d[i]?'#fff':INK)}</g>`}).join('');
+},
+tap(s,a){a=+a;if(!s.b[a]&&s.e.some((_,l)=>s.b[l]&&cross(s,a,l)))return'Мосты не могут пересекаться';s.b[a]=(s.b[a]+1)%3;if(s.d.every((d,i)=>d===deg(s,i))&&!one(s))return'Цифры верны, но острова разделены'},
+win:s=>s.d.every((d,i)=>d===deg(s,i))&&one(s),yes:()=>'Все острова соединены'});
+}
+
+// ---------- оболочка ----------
+const ROUNDS=7;
+let cls=0;try{cls=+localStorage.games20cls||0}catch{}
+let g=null,r=0,s=null,first='',hist=[],done={},sound=true,ac=null;
+try{done=JSON.parse(localStorage.games20)||{}}catch{}
+// done: номера решённых задач; раньше тут хранилось просто их число
+for(const k in done)if(!Array.isArray(done[k]))done[k]=seq(+done[k]||0);
+const solved=id=>done[id]||[];
+try{sound=localStorage.games20snd!=='0'}catch{}
+$('snd').textContent=sound?'Звук':'Без звука';
+function play(notes){ // [частота, начало, длительность]
+  if(!sound)return;
+  try{
+    ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume()?.catch(()=>{});
+    for(const [f,at,len] of notes){const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+.02+at;
+      o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.18,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+len);
+      o.connect(v).connect(ac.destination);o.start(t);o.stop(t+len+.02)}
+  }catch{}
+}
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function render(msg=''){
+  const st=$('stage'),old={},foc=document.activeElement?.dataset?.a;
+  st.querySelectorAll('[data-k]').forEach(e=>old[e.dataset.k]=e.style.transform);
+  st.innerHTML=g.draw(s);
+  if(!calm.matches)st.querySelectorAll('[data-k]').forEach(e=>{const a=old[e.dataset.k],b=e.style.transform;if(a&&a!==b)e.animate([{transform:a},{transform:b}],{duration:320,easing:'ease-out'})});
+  if(foc!=null)[...st.querySelectorAll('.a')].find(e=>e.dataset.a===foc)?.focus();
+  const w=g.win(s);
+  $('goal').textContent=g.goal(s);$('say').textContent=w?g.yes(s):msg;
+  $('nums').innerHTML=seq(ROUNDS,i=>`<button id="n${i}" aria-label="Задача ${i+1}${solved(g.id).includes(i)||w&&i===r?', решена':''}" ${i===r?'aria-current="true"':''} class="${solved(g.id).includes(i)||w&&i===r?'ok':''}">${i+1}</button>`).join('');
+  $('next').hidden=!w;for(const i of['undo','again','other'])$(i).hidden=w;$('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.45;
+  $('next').textContent=r+1<ROUNDS?'Дальше':'Готово';
+  return w;
+}
+function tap(a){
+  if(!g||g.win(s))return;
+  const was=JSON.stringify(s),msg=g.tap(s,a)||'';
+  const moved=JSON.stringify(s)!==was;if(moved)hist.push(was);
+  if(render(msg)){
+    play([523,659,784,1047].map((f,i)=>[f,i*.12,i===3?.5:.18]));
+    done[g.id]=[...new Set([...solved(g.id),r])];try{localStorage.games20=JSON.stringify(done)}catch{}
+    $('next').focus();
+  }else play(moved?[[440,0,.12]]:[[196,0,.2]]);
+}
+function deal(k){
+  r=k;let n=0,q;do q=JSON.stringify(g.gen(r));while(q===first&&n++<20);
+  first=q;s=JSON.parse(q);hist=[];$('stage').innerHTML='';render();
+}
+// чтобы картинка в меню показывала игру в деле
+const DEMO={fence:()=>['6','7','8','13'],eggs:s=>['a'+s.o[1],'a'+s.o[0]],pizza:()=>['a6','a3','a6'],bridges:()=>['0','1','1'],farm:()=>['1','3'],pipes:()=>['0','1'],water:()=>['f','1'],mouse:()=>['1','4']};
+function demo(q){const s=q.gen(1);for(const a of DEMO[q.id]?.(s)||[])q.tap(s,a);return q.draw(s)}
+function hub(){
+  g=null;$('game').hidden=true;$('hub').hidden=false;document.body.style.background='';$('tone').content='#0f4c5c';
+  $('flt').innerHTML=['Все игры','1 класс','2 класс','3 класс','4 класс'].map((t,i)=>`<button class="btn" id="f${i}" aria-pressed="${i===cls}">${t}</button>`).join('');
+  $('list').innerHTML=G.filter(q=>!cls||q.k[0]<=cls&&cls<=q.k[1]).map(q=>`<button data-g="${q.id}" style="background:${q.c}"><svg viewBox="0 0 400 400" aria-hidden="true" inert>${demo(q).replace(/ (tabindex|role|aria-label)="[^"]*"/g,'')}</svg><span>${q.n}</span><small>${q.k.join('–')} класс</small><small>${solved(q.id).length>=ROUNDS?'Пройдено':`Решено ${solved(q.id).length} из ${ROUNDS}`}</small></button>`).join('');
+}
+function open(id,keep){
+  g=G.find(q=>q.id===id);if(!g){hub();return}
+  $('hub').hidden=true;$('game').hidden=false;document.body.style.background=g.c;$('tone').content=g.c;$('name').textContent=g.n;
+  if(keep){r=keep.r;s=keep.s;first=keep.first;hist=keep.hist||[];render()}else deal(Math.max(0,seq(ROUNDS).findIndex(i=>!solved(id).includes(i))));
+}
+const route=()=>open(location.hash.slice(1));
+$('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.g});
+$('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cls=+b.id.slice(1);try{localStorage.games20cls=cls}catch{}hub();$('f'+cls).focus()});
+$('home').addEventListener('click',()=>{location.hash='';if(g)hub();scrollTo(0,0)});
+$('stage').addEventListener('click',e=>{const a=e.target.closest('.a');if(a)tap(a.dataset.a)});
+$('stage').addEventListener('keydown',e=>{const a=e.target.closest('.a');if(a&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(a.dataset.a)}});
+$('undo').addEventListener('click',()=>{if(hist.length){s=JSON.parse(hist.pop());render()}});
+$('again').addEventListener('click',()=>{s=JSON.parse(first);hist=[];render()});
+$('other').addEventListener('click',()=>deal(r));
+$('nums').addEventListener('click',e=>{const b=e.target.closest('button');if(b){deal(+b.id.slice(1));$(b.id).focus()}});
+$('next').addEventListener('click',()=>{if(r+1<ROUNDS)deal(r+1);else $('home').click()});
+$('snd').addEventListener('click',()=>{sound=!sound;$('snd').textContent=sound?'Звук':'Без звука';$('snd').setAttribute('aria-pressed',sound);try{localStorage.games20snd=sound?'1':'0'}catch{}play([[523,0,.15]])});
+addEventListener('hashchange',route);
+
+route();
+
+// ---------- установка и работа без сети ----------
+let ask=null;
+const appMode=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+if(iOS&&!appMode){$('ios').hidden=false;$('inst').hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('get').hidden=false;$('inst').hidden=false});
+addEventListener('appinstalled',()=>{ask=null;$('inst').hidden=true});
+$('get').addEventListener('click',async()=>{if(!ask)return;const q=ask;ask=null;$('inst').hidden=true;await q.prompt()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Без офлайн-режима:',e));
+</script>
+</body>
+</html>
