@@ -321,7 +321,7 @@ win:s=>s.p.length===s.k&&sum(s.p)===s.g,yes:()=>'Без сдачи! Мяч тв�
 }
 
 { // 9 яйца
-const CL=['#ff8126','#2a86d1','#d1489b','#3f9d57','#7b4fc9','#e0342f'];
+const CL=['#c9520c','#2473b5','#b8327f','#2f7d3b']; // цвет зависит от размера коробки, а не от её места
 const ways=(o,n,k,e)=>{let c=0;const go=(i,n,k)=>{if(i===o.length){c+=+(!n&&!k);return}for(let q=e;q<=k&&q*o[i]<=n;q++)go(i+1,n-q*o[i],k-q)};go(0,n,k);return c};
 const big=(o,n)=>{for(const x of [...o].reverse())n%=x;return n};
 G.push({id:'eggs',n:'Коробки для яиц',c:'#ffe08a',k:[3,4],
@@ -330,9 +330,9 @@ gen(r){const o=pick([[[3,5],[4,5]],[[4,7],[6,8],[5,8]],[[6,10],[7,9],[8,11]],[[6
   for(;;){const c=o.map(()=>1+rnd(6)),g=sum(c.map((n,i)=>n*o[i]));if(g<=hi&&g>hi*.5&&big(o,g)&&!o.some(x=>g%x===0)&&(r<4||ways(o,g,sum(c),e)<=(r>4?2:1)))return{o,g,e,k:r>2?sum(c):0,p:[]}}},
 draw(s){
   let q=0;const own=s.p.flatMap((n,i)=>seq(n,()=>i)),X=i=>43+(i%10)*35,Y=i=>16+Math.floor(i/10)*29,egg=(i,f)=>E(X(i),Y(i),10,12.5,f,'stroke="#c9a24a" stroke-width="1.5"');
-  return ground('#f0bd45',306)+s.p.map((n,i)=>{const a=q;q+=n;return act('t'+i,'Убрать коробку на '+n,seq(n,j=>R(X(a+j)-17.5,Y(a+j)-14,35,28,CL[i%6],3)+egg(a+j,'#fff')).join(''))}).join('')+
+  return ground('#f0bd45',306)+s.p.map((n,i)=>{const a=q;q+=n;return act('t'+i,'Убрать коробку на '+n,seq(n,j=>{const h=j?0:3,e=j===n-1?3:0;return R(X(a+j)-17.5+h,Y(a+j)-13.5,35-h-e,27,CL[s.o.indexOf(n)],h||e?5:0)+egg(a+j,'#fff')}).join(''))}).join('')+
   seq(s.g-own.length,j=>egg(own.length+j,'#fff')).join('')+
-  s.o.map((n,i)=>key('a'+n,200+(i-(s.o.length-1)/2)*Math.min(126,392/s.o.length),346,s.o.length>3?90:116,'+ '+n+(s.o.length>3?'':n<5?' яйца':' яиц'))).join('')+T(200,386,'Коробок: '+s.p.length+(s.k?' из '+s.k:''),17);
+  s.o.map((n,i)=>key('a'+n,200+(i-(s.o.length-1)/2)*Math.min(126,392/s.o.length),336,s.o.length>3?90:116,'+ '+n+(s.o.length>3?'':n<5?' яйца':' яиц'),CL[i],'#fff')+T(200+(i-(s.o.length-1)/2)*Math.min(126,392/s.o.length),371,'× '+s.p.filter(x=>x===n).length,18)).join('')+T(200,391,'Коробок: '+s.p.length+(s.k?' из '+s.k:''),17);
 },
 tap(s,a){
   const n=+a.slice(1);if(a[0]==='t'){s.p.splice(n,1);return}
