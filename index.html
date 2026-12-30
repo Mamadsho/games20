@@ -18,7 +18,11 @@ body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(sa
 [hidden]{display:none!important}
 #hub{max-width:1240px;margin:auto;padding:28px 16px 48px}
 #hub h1{font-size:clamp(32px,6vw,52px);font-weight:900;line-height:1.05;margin:0 0 8px}
-#hub p{margin:0 0 22px;max-width:60ch}
+#sum{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;margin:0 0 18px}
+.st{display:flex;align-items:center;gap:5px}
+#list .st svg{width:18px;aspect-ratio:auto;flex:none;border-radius:0}
+.win{display:flex;justify-content:center;gap:4px}
+#hub p{margin:0 0 12px;max-width:60ch}
 #inst{margin:0 0 16px}
 #get{background:#ffd23f}
 #flt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
@@ -31,8 +35,9 @@ body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(sa
 #game header{padding:0 16px;text-align:center;max-width:640px;width:100%;margin:auto;flex:none}
 #top{display:flex;align-items:center;gap:10px;justify-content:space-between}
 #top h1{font-size:22px;font-weight:900;line-height:1.05;margin:0}
-#nums{display:flex;justify-content:center;gap:2px;margin-top:4px}
-#nums button{width:44px;height:44px;border:5px solid transparent;border-radius:50%;background:#ffffff80;background-clip:padding-box;color:#17353b;font:inherit;padding:0;cursor:pointer}
+#nums{display:flex;justify-content:center;gap:2px;margin:4px 0 12px}
+#nums button span{display:flex;justify-content:center;position:absolute;left:0;right:0;bottom:-11px}
+#nums button{position:relative;width:44px;height:44px;border:5px solid transparent;border-radius:50%;background:#ffffff80;background-clip:padding-box;color:#17353b;font:inherit;padding:0;cursor:pointer}
 #nums .ok{background-color:#2f7d3b;color:#fff}
 #nums [aria-current]{border-width:2px;border-color:#17353b;font-weight:900}
 #nums button:focus-visible{outline:3px solid #17353b}
@@ -53,6 +58,8 @@ text{font-family:Nunito,"Trebuchet MS",sans-serif;font-weight:900;text-anchor:mi
 <main id="hub">
 <h1>20 игр со смыслом</h1>
 <p>Здесь не выбирают ответ из трёх. Взвешивай, переливай, строй и дели. В каждой игре семь задач, последние три для самых упорных.</p>
+<p>За каждую задачу до трёх звёзд. Три звезды: решение за наименьшее число ходов.</p>
+<div id="sum" aria-label="Собрано звёзд"></div>
 <div id="inst" hidden><button class="btn" id="get" hidden>Установить игру</button><span id="ios" hidden>Чтобы установить: нажми «Поделиться», затем «На экран „Домой“».</span></div>
 <div id="flt" role="group" aria-label="Класс"></div>
 <div id="list"></div>
@@ -606,14 +613,69 @@ tap(s,a){a=+a;if(!s.b[a]&&s.e.some((_,l)=>s.b[l]&&cross(s,a,l)))return'Мост�
 win:s=>s.d.every((d,i)=>d===deg(s,i))&&one(s),yes:()=>'Все острова соединены'});
 }
 
+// ---------- лучший путь: наименьшее число ходов для каждой задачи ----------
+const low=a=>Math.min(...a),combos=(k,o)=>k?combos(k-1,o).flatMap(a=>o.map(x=>[...a,x])):[[]];
+const game=id=>G.find(q=>q.id===id),copy=s=>JSON.parse(JSON.stringify(s));
+// все состояния после одного нажатия на каждую кнопку из списка
+const after=(id,keys)=>s=>keys(s).map(k=>{const y=copy(s);for(const a of k)game(id).tap(y,a+'');if('q'in y)y.q=s.q;return y});
+const PAR={
+scales:s=>low(combos(s.w.length,[0,1,-1]).filter(p=>game('scales').win({...s,p})).map(p=>sum(p.map(d=>d<0?2:d)))),
+frog:s=>far(s,after('frog',()=>[['f'],['b']]),game('frog').win),
+water:s=>far(s,after('water',()=>[['f',0],['f',1],[0,1],[1,0],[0,'d'],[1,'d']]),game('water').win),
+fence:s=>s.a,
+mouse(s){
+  const m=s.m,e=m*m-1,nb=seq(m*m,i=>seq(m*m).filter(j=>Math.abs(i%m-j%m)+Math.abs(Math.floor(i/m)-Math.floor(j/m))===1));let best=99;
+  (function go(i,seen,t,d){if(d>=best)return;t=s.v[i]==='×2'?t*2:t+s.v[i];if(i===e){if(t===s.g)best=d;return}for(const j of nb[i])if(!(seen>>j&1))go(j,seen|1<<j,t,d+1)})(0,1,0,0);
+  return best;
+},
+safe(s){
+  const n=s.v.length;let best=99;const g=game('safe');
+  for(let k=10**(n-1);k<10**n;k++){const v=[...(k+'')].map(Number),d=1+sum(v.map((x,i)=>{const z=Math.abs(x-s.v[i]);return Math.min(z,10-z)}));if(d<best){const y={...s,v};g.tap(y,'o');if(g.win(y))best=d}}
+  return best;
+},
+bugs(s){
+  const n=s.v.length,at=n>6?[0,3,4,1,5,6,2,7,8]:[0,3,1,4,2,5],end=n>6?{3:[0,3,4,1],6:[1,5,6,2],8:[2,7,8,0]}:{2:[0,3,1],4:[1,4,2],5:[2,5,0]},v=[];let best=99;
+  const swaps=()=>{const seen=[];let c=0;for(let i=0;i<n;i++)if(!seen[i]){c++;for(let j=i;!seen[j];j=s.v.indexOf(v[j]))seen[j]=1}return n-c};
+  (function go(k,used){if(k===n){best=Math.min(best,swaps());return}
+    for(let d=1;d<=n;d++)if(!(used>>d&1)){v[at[k]]=d;if(!end[k]||sum(end[k].map(i=>v[i]))===s.g)go(k+1,used|1<<d)}})(0,0);
+  return best;
+},
+coins:s=>s.k,
+eggs(s){let best=99;(function go(i,left,p){if(i===s.o.length){if(!left&&p.length<best&&game('eggs').win({...s,p}))best=p.length;return}for(let k=0;k*s.o[i]<=left;k++)go(i+1,left-k*s.o[i],[...p,...Array(k).fill(s.o[i])])})(0,s.g,[]);return best},
+stairs:s=>{const big=Math.max(...s.v)>13;return sum(s.h.map(i=>big?Math.floor(s.v[i]/5)+s.v[i]%5:s.v[i]))},
+signs:s=>low(combos(s.q.length,seq(s.o,i=>i+1)).flatMap(q=>seq(s.w?s.q.length+1:1,i=>i-1).filter(b=>game('signs').win({...s,q,b})).map(b=>sum(q)+(b>=0?1:0)))),
+farm(s){const n=s.v.length;let best=99;for(let b=0;b<=n;b++)for(let c=0;b+c<=n;c++)if((s.q||!c)&&game('farm').win({...s,v:seq(n,i=>i<b?1:i<b+c?2:0)}))best=Math.min(best,b+2*c);return best},
+choco:s=>s.v.filter(Boolean).length,
+machine:s=>s.k,
+berries:s=>Math.ceil((s.n-s.l)/(s.m+1)),
+towers:s=>far(s,after('towers',s=>s.v.flatMap((_,i)=>s.v.map((_,j)=>[i,j])).filter(([i,j])=>i!==j)),game('towers').win),
+candy:()=>0, // здесь считаются не ходы, а ошибки
+pipes:s=>far(s,after('pipes',s=>s.m.map((_,i)=>[i])),game('pipes').win),
+pizza:s=>s.k-s.f,
+bridges:s=>sum(s.d)/2,
+};
+// 1, если нажатие было ходом (выбор кувшина, башни или угла ходом не считается)
+const cost=(id,a,b)=>{
+  if(id==='candy')return +(b.q.length<a.q.length&&a.v.join()===b.v.join());
+  const f=s=>JSON.stringify(id==='signs'?s:{...s,q:0});return +(f(a)!==f(b));
+};
+const rate=(n,p)=>n<=p?3:n<=Math.max(p+2,Math.ceil(p*1.5))?2:1;
+
 // ---------- оболочка ----------
 const ROUNDS=7;
 let cls=0;try{cls=+localStorage.games20cls||0}catch{}
+let n=0,stars={};
 let g=null,r=0,s=null,first='',hist=[],done={},sound=true,ac=null;
 try{done=JSON.parse(localStorage.games20)||{}}catch{}
 // done: номера решённых задач; раньше тут хранилось просто их число
 for(const k in done)if(!Array.isArray(done[k]))done[k]=seq(+done[k]||0);
 const solved=id=>done[id]||[];
+try{stars=JSON.parse(localStorage.games20stars)||{}}catch{}
+// решено до появления звёзд: одна звезда, её можно улучшить
+const starsOf=(id,i)=>stars[id]?.[i]||(solved(id).includes(i)?1:0),total=id=>sum(seq(ROUNDS,i=>starsOf(id,i)));
+const star=(on,z)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" aria-hidden="true"><path d="M12 1.6l3.2 6.6 7.2 1-5.2 5.1 1.2 7.2L12 18.1l-6.4 3.4 1.2-7.2L1.6 9.2l7.2-1z" fill="${on?'#ffd23f':'#ffffff80'}" stroke="#17353b" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const row=(k,z)=>seq(3,i=>star(i<k,z)).join('');
+const times=(k,a,b,c)=>k+' '+(k%10===1&&k%100!==11?a:k%10>1&&k%10<5&&(k%100<11||k%100>14)?b:c);
 try{sound=localStorage.games20snd!=='0'}catch{}
 $('snd').textContent=sound?'Звук':'Без звука';
 function play(notes){ // [частота, начало, длительность]
@@ -633,16 +695,26 @@ function render(msg=''){
   if(!calm.matches)st.querySelectorAll('[data-k]').forEach(e=>{const a=old[e.dataset.k],b=e.style.transform;if(a&&a!==b)e.animate([{transform:a},{transform:b}],{duration:320,easing:'ease-out'})});
   if(foc!=null)[...st.querySelectorAll('.a')].find(e=>e.dataset.a===foc)?.focus();
   const w=g.win(s);
-  $('goal').textContent=g.goal(s);$('say').textContent=w?g.yes(s):msg;
-  $('nums').innerHTML=seq(ROUNDS,i=>`<button id="n${i}" aria-label="Задача ${i+1}${solved(g.id).includes(i)||w&&i===r?', решена':''}" ${i===r?'aria-current="true"':''} class="${solved(g.id).includes(i)||w&&i===r?'ok':''}">${i+1}</button>`).join('');
+  if(!w)$('goal').textContent=g.goal(s);$('say').textContent=w?g.yes(s):msg;
+  $('nums').innerHTML=seq(ROUNDS,i=>`<button id="n${i}" aria-label="Задача ${i+1}, звёзд ${starsOf(g.id,i)} из 3" ${i===r?'aria-current="true"':''} class="${solved(g.id).includes(i)||w&&i===r?'ok':''}">${i+1}<span>${row(starsOf(g.id,i),12)}</span></button>`).join('');
   $('next').hidden=!w;for(const i of['undo','again','other'])$(i).hidden=w;$('undo').disabled=!hist.length;$('undo').style.opacity=hist.length?1:.45;
   $('next').textContent=r+1<ROUNDS?'Дальше':'Готово';
+  $('again').textContent='Заново';if(w&&won<3){$('again').hidden=false;$('again').textContent='Ещё раз'}
   return w;
+}
+let won=0;
+function finish(){ // звёзды за решение
+  const p=PAR[g.id](JSON.parse(first)),k=rate(n,p),c=g.id==='candy';won=k;
+  (stars[g.id]??=[])[r]=Math.max(starsOf(g.id,r),k);try{localStorage.games20stars=JSON.stringify(stars)}catch{}
+  const el=$('goal');el.style.minHeight=el.offsetHeight+'px';
+  const mv=x=>times(x,'ход','хода','ходов');
+  el.innerHTML=`<span class="win" role="img" aria-label="Звёзд: ${k} из 3">${row(k,38)}</span><span>${k===3?c?'Ни одной ошибки!':`${mv(n)}. Лучше не бывает!`:c?`${times(n,'ошибка','ошибки','ошибок')}. Попробуй без них!`:`${mv(n)}, а можно за ${p}. Попробуй короче!`}</span>`;
 }
 function tap(a){
   if(!g||g.win(s))return;
   const was=JSON.stringify(s),msg=g.tap(s,a)||'';
-  const moved=JSON.stringify(s)!==was;if(moved)hist.push(was);
+  const moved=JSON.stringify(s)!==was;if(moved){hist.push(was);n+=cost(g.id,JSON.parse(was),s)}
+  if(g.win(s))finish();
   if(render(msg)){
     play([523,659,784,1047].map((f,i)=>[f,i*.12,i===3?.5:.18]));
     done[g.id]=[...new Set([...solved(g.id),r])];try{localStorage.games20=JSON.stringify(done)}catch{}
@@ -650,7 +722,7 @@ function tap(a){
   }else play(moved?[[440,0,.12]]:[[196,0,.2]]);
 }
 function deal(k){
-  r=k;let n=0,q;do q=JSON.stringify(g.gen(r));while(q===first&&n++<20);
+  r=k;let t=0,q;do q=JSON.stringify(g.gen(r));while(q===first&&t++<20);n=0;$('goal').style.minHeight='';
   first=q;s=JSON.parse(q);hist=[];$('stage').innerHTML='';render();
 }
 // чтобы картинка в меню показывала игру в деле
@@ -658,13 +730,14 @@ const DEMO={fence:()=>['6','7','8','13'],eggs:s=>['a'+s.o[1],'a'+s.o[0]],pizza:(
 function demo(q){const s=q.gen(1);for(const a of DEMO[q.id]?.(s)||[])q.tap(s,a);return q.draw(s)}
 function hub(){
   g=null;$('game').hidden=true;$('hub').hidden=false;document.body.style.background='';$('tone').content='#0f4c5c';
+  $('sum').innerHTML=`${star(1,26)} ${sum(G.map(q=>total(q.id)))} из ${G.length*ROUNDS*3}`;
   $('flt').innerHTML=['Все игры','1 класс','2 класс','3 класс','4 класс'].map((t,i)=>`<button class="btn" id="f${i}" aria-pressed="${i===cls}">${t}</button>`).join('');
-  $('list').innerHTML=G.filter(q=>!cls||q.k[0]<=cls&&cls<=q.k[1]).map(q=>`<button data-g="${q.id}" style="background:${q.c}"><svg viewBox="0 0 400 400" aria-hidden="true" inert>${demo(q).replace(/ (tabindex|role|aria-label)="[^"]*"/g,'')}</svg><span>${q.n}</span><small>${q.k.join('–')} класс</small><small>${solved(q.id).length>=ROUNDS?'Пройдено':`Решено ${solved(q.id).length} из ${ROUNDS}`}</small></button>`).join('');
+  $('list').innerHTML=G.filter(q=>!cls||q.k[0]<=cls&&cls<=q.k[1]).map(q=>`<button data-g="${q.id}" style="background:${q.c}"><svg viewBox="0 0 400 400" aria-hidden="true" inert>${demo(q).replace(/ (tabindex|role|aria-label)="[^"]*"/g,'')}</svg><span>${q.n}</span><small>${q.k.join('–')} класс</small><small>${solved(q.id).length>=ROUNDS?'Пройдено':`Решено ${solved(q.id).length} из ${ROUNDS}`}</small><small class="st">${star(1,18)} ${total(q.id)} из ${ROUNDS*3}</small></button>`).join('');
 }
 function open(id,keep){
   g=G.find(q=>q.id===id);if(!g){hub();return}
   $('hub').hidden=true;$('game').hidden=false;document.body.style.background=g.c;$('tone').content=g.c;$('name').textContent=g.n;
-  if(keep){r=keep.r;s=keep.s;first=keep.first;hist=keep.hist||[];render()}else deal(Math.max(0,seq(ROUNDS).findIndex(i=>!solved(id).includes(i))));
+  if(keep){r=keep.r;s=keep.s;n=keep.n||0;won=keep.won||0;first=keep.first;hist=keep.hist||[];render();if(g.win(s))finish()}else deal(Math.max(0,seq(ROUNDS).findIndex(i=>!solved(id).includes(i))));
 }
 const route=()=>open(location.hash.slice(1));
 $('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.g});
@@ -672,8 +745,8 @@ $('flt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 $('home').addEventListener('click',()=>{location.hash='';if(g)hub();scrollTo(0,0)});
 $('stage').addEventListener('click',e=>{const a=e.target.closest('.a');if(a)tap(a.dataset.a)});
 $('stage').addEventListener('keydown',e=>{const a=e.target.closest('.a');if(a&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(a.dataset.a)}});
-$('undo').addEventListener('click',()=>{if(hist.length){s=JSON.parse(hist.pop());render()}});
-$('again').addEventListener('click',()=>{s=JSON.parse(first);hist=[];render()});
+$('undo').addEventListener('click',()=>{if(hist.length){const v=JSON.stringify(s.v);s=JSON.parse(hist.pop());if(g.id==='candy'&&v!==JSON.stringify(s.v))n++;render()}});
+$('again').addEventListener('click',()=>{s=JSON.parse(first);hist=[];n=0;$('goal').style.minHeight='';render()});
 $('other').addEventListener('click',()=>deal(r));
 $('nums').addEventListener('click',e=>{const b=e.target.closest('button');if(b){deal(+b.id.slice(1));$(b.id).focus()}});
 $('next').addEventListener('click',()=>{if(r+1<ROUNDS)deal(r+1);else $('home').click()});

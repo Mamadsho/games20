@@ -1,5 +1,5 @@
 // При каждом изменении файлов игры увеличь номер версии.
-const CACHE = 'games20-v1';
+const CACHE = 'games20-v2';
 const FONTS = 'games20-fonts';
 const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&display=swap';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
